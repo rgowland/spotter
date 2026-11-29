@@ -59,7 +59,7 @@ spotter/
 ├── README.md                 Installation, setup, quick reference
 ├── pyproject.toml, uv.lock   Dependencies (managed only with uv)
 ├── .env.example              Settings template (copy to .env, never commit .env)
-├── app/                      Application code (from stage 0)
+├── app/                      Application code
 │   ├── routes/               HTTP handling only
 │   ├── services/             Business logic and orchestration
 │   ├── vision/               Computer vision, movement analysis, body model
@@ -84,9 +84,9 @@ spotter/
     ├── implementation_plan.md
     ├── risks_and_issues.md   Risk and issue register
     ├── architecture/         Functional breakdown, tech stack
-    ├── diagrams/             Baselined Mermaid diagrams (structure.md so far)
+    ├── diagrams/             Mermaid diagrams: structure (baseline), interfaces, database, pipeline, api (drafts)
     ├── decisions/            ADRs
-    ├── todo.md, archive/     Current stage tasks, completed stages (from stage 0)
+    ├── todo.md, archive/     Current stage tasks, completed stages
     ├── research/             Papers, research report, reference videos
     └── resources/            Design mockup snapshot and other references
 ```
@@ -113,7 +113,7 @@ Keep branches short-lived and focused on one requirement or task. Rebase on or m
 ### Commits
 
 - One logical change per commit. Don't mix refactors with behaviour changes.
-- Message: a short imperative summary line (≤ 72 characters), a blank line, then *why* if it isn't obvious. Reference requirement IDs where relevant, e.g. `Add colour-based hold detection (WALL-1)`.
+- Message: a short imperative summary line (≤ 72 characters), a blank line, then *why* if it isn't obvious. Reference requirement IDs where relevant, e.g. `Add colour-based hold detection (REQ-WALL-001)`.
 - Commit `pyproject.toml` and `uv.lock` together.
 
 ### Pull requests *(to agree: hosting and review rules)*
@@ -134,7 +134,7 @@ Keep branches short-lived and focused on one requirement or task. Rebase on or m
 
 ## 4. Requirements and traceability
 
-- Requirements live in [PRD.md](PRD.md), each with a unique ID (e.g. `WALL-1`). The strategy's target format is `REQ-<AREA>-<NNN>` (e.g. `REQ-WALL-001`) *(to agree in stage 0: migrate before the first acceptance tests)*.
+- Requirements live in [PRD.md](PRD.md), each with a unique ID in the format `REQ-<AREA>-<NNN>` (e.g. `REQ-WALL-001`). IDs are never reused or renumbered; a deferred requirement keeps its ID with priority `R2`.
 - The chain is: **requirement → function (`F2.2`) → feature (`FT-2`) → stage → tests**. The [functional breakdown](architecture/functional_breakdown.md) holds the first three; the [implementation plan](implementation_plan.md) assigns them to stages.
 - Tag each test that directly verifies a requirement:
 
@@ -156,7 +156,7 @@ Keep branches short-lived and focused on one requirement or task. Rebase on or m
 | Tool | Command | Rule |
 |---|---|---|
 | Ruff | `uv run ruff check .` · `uv run ruff format .` | Line length 100; rule sets `E, F, I, UP, B, SIM` |
-| mypy | `uv run mypy app/` | Strict mode with the Pydantic plugin |
+| mypy | `uv run mypy app/ evaluation/ tests/` | Strict mode with the Pydantic plugin |
 | pytest-cov | `uv run pytest --cov=app --cov-fail-under=90` | 90% line coverage minimum |
 | pre-commit | `uv run pre-commit install` (once) | Runs Ruff and mypy before each commit (config added in stage 0) |
 
@@ -250,7 +250,7 @@ The default `uv run pytest` runs unit, integration and smoke; contract and e2e a
 
 ### Analysis accuracy
 
-Unit tests show the code does what it's written to do. They don't show the analysis is *right*. Accuracy is measured separately against a **labelled evaluation set** in `evaluation/`: consented reference videos with ground-truth holds, moves, contacts and faults, scored by `evaluation/evaluate.py` (precision and recall per fault type, hold-detection and scale error). Report the evaluation results in any PR that changes detection or analysis logic, and at every stage close that touches analysis. *(To agree: where the evaluation videos are stored and shared, since they can't go in git.)*
+Unit tests show the code does what it's written to do. They don't show the analysis is *right*. Accuracy is measured separately against a **labelled evaluation set** in `evaluation/`: consented reference videos with ground-truth holds, moves, contacts and faults, scored by `evaluation/evaluate.py` (precision and recall per fault type, hold-detection and scale error). Report the evaluation results in any PR that changes detection or analysis logic, and at every stage close that touches analysis. Evaluation videos are stored **outside the repository**, in the folder set by `EVAL_DATA_DIR` in `.env`, and shared privately between developers; only the label files (JSON, in `evaluation/labels/`) are in git. Record each video's consent in its label file.
 
 ---
 
@@ -261,10 +261,10 @@ Baselined diagrams live in `sys_eng/diagrams/` as Mermaid inside Markdown so the
 | Diagram | File | Baseline when… |
 |---|---|---|
 | Package structure | [diagrams/structure.md](diagrams/structure.md) | A new module, file or interface is planned |
-| Interface map | `diagrams/interfaces.md` *(stage 0)* | A Protocol, service or layer dependency is planned |
-| Database schema | `diagrams/database.md` *(stage 0)* | Tables, fields or relationships are planned |
-| Pipeline flow | `diagrams/pipeline.md` *(stage 0, baselined in stage 4)* | An analysis stage is added, removed or reordered |
-| API flow | `diagrams/api.md` *(stage 0)* | New endpoints or integration points are planned |
+| Interface map | [diagrams/interfaces.md](diagrams/interfaces.md) *(draft)* | A Protocol, service or layer dependency is planned |
+| Database schema | [diagrams/database.md](diagrams/database.md) *(draft)* | Tables, fields or relationships are planned |
+| Pipeline flow | [diagrams/pipeline.md](diagrams/pipeline.md) *(draft, baselined in stage 4)* | An analysis stage is added, removed or reordered |
+| API flow | [diagrams/api.md](diagrams/api.md) *(draft)* | New endpoints or integration points are planned |
 
 Higher-level design documents (functional breakdown, tech stack) are in `sys_eng/architecture/`.
 
@@ -298,8 +298,11 @@ What becomes easier, harder or riskier as a result?
 - [001 — Local server with a web interface for the prototype](decisions/001-local-server-web-ui-for-prototype.md)
 - [002 — Account management from the start, security added in phases](decisions/002-accounts-and-phased-security.md) (amends 001)
 - [003 — Where to use LLMs and other learned models](decisions/003-llm-and-learned-model-use.md)
+- [004 — Server-rendered web interface with Jinja2 and HTMX](decisions/004-server-rendered-frontend-htmx.md)
+- [005 — MediaPipe for pose estimation, behind a PoseEstimator interface](decisions/005-pose-estimation-mediapipe.md)
+- [006 — Colour segmentation for hold detection, with manual correction](decisions/006-hold-detection-colour-segmentation.md)
 
-**Still needed:** frontend approach, pose model and hold detection method (stage 0); later, where processing runs for the MVP, key management, mobile framework and an IK/physics library. See the [tech stack](architecture/tech_stack.md#decisions-needed) and the [implementation plan](implementation_plan.md).
+**Still needed:** where processing runs for the MVP, key management, mobile framework and an IK/physics library. See the [tech stack](architecture/tech_stack.md#decisions-needed) and the [implementation plan](implementation_plan.md).
 
 ---
 
@@ -359,7 +362,7 @@ A task is done when **all** of these hold:
 - [ ] The quality gate passes, in order:
   ```bash
   uv run ruff check . && uv run ruff format --check .
-  uv run mypy app/
+  uv run mypy app/ evaluation/ tests/
   uv run pytest --cov=app --cov-fail-under=90
   ```
 - [ ] Contract tests pass if a Protocol or its implementation changed; e2e tests pass if the UI changed.

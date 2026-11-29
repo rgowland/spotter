@@ -8,23 +8,45 @@ This manual grows with the app: each development stage adds the features it deli
 
 ## What you can do now
 
-*Nothing yet: the application is being set up (stage 0).*
+*Stage 0 (foundations).* Spotter starts up and shows its home page. There are no climbing features yet: accounts arrive in stage 1, walls and problems in stage 2, and video analysis after that.
 
 ## Getting started
 
-*To be written in stage 0: starting the server and opening Spotter in your browser.*
+Spotter runs on your own computer and you use it in a web browser. Someone on the development team will normally set it up for you; the full installation steps are in the [README](../README.md#installation).
+
+1. In the Spotter folder, start the server:
+
+   ```bash
+   uv run python -m app
+   ```
+
+   You'll see a line like `Uvicorn running on http://127.0.0.1:8006`. The number at the end is the port, set in the `.env` file.
+2. Open that address (e.g. `http://127.0.0.1:8006`) in your browser.
+3. To stop Spotter, press **Ctrl+C** in the window where you started it.
+
+Spotter only accepts connections from the same computer, on purpose: the prototype isn't secure enough to be reachable from other machines.
 
 ## Features
 
-*Feature sections are added here as each stage is completed.*
+### Home page
+
+The home page is where you'll start a new analysis and see your current training plan. For now it shows a welcome message and what's available so far. The orange banner at the top is a reminder that this is a prototype.
+
+### Health check
+
+`/health` (e.g. `http://127.0.0.1:8006/health`) shows whether Spotter and its database are working. It's mainly for troubleshooting: if something seems wrong, open it and check both say `ok`.
 
 ## Try it
 
 Scenarios to check the features built so far. Each stage adds its own.
 
-*None yet.*
+### Stage 0 — Foundations
+
+1. **Start Spotter and open the home page.** Start the server (see [Getting started](#getting-started)) and open the address in your browser. You should see the heading **Ready to climb?** and the prototype banner.
+2. **Check the app is healthy.** Open `/health`. You should see `{"status":"ok","database":"ok"}`.
 
 ## Known limitations
 
 - Prototype only: run on a trusted machine, with consenting test climbers.
-- Videos are uploaded from your computer through the browser; there is no phone app yet.
+- No accounts, walls or video analysis yet.
+- Videos will be uploaded from your computer through the browser; there is no phone app yet.

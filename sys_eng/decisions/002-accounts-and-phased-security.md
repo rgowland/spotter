@@ -11,7 +11,7 @@ Accepted (29 Nov 2026) · Amends [ADR 001](001-local-server-web-ui-for-prototype
 ## Decision
 
 ### 1. Accounts are a requirement in every phase
-Account management (create, log in/out, edit profile, delete account and all data, reset password) is part of the product: PRD requirements ACC-1 to ACC-5. Every piece of user data has an owner, and users can only see their own data.
+Account management (create, log in/out, edit profile, delete account and all data, reset password) is part of the product: PRD requirements REQ-ACC-001 to REQ-ACC-005. Every piece of user data has an owner, and users can only see their own data.
 
 ### 2. Prototype: basic accounts, deliberately minimal security
 The prototype implements:

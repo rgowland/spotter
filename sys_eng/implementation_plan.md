@@ -57,7 +57,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Decisions to settle first | Stage 0 issues in the [register](risks_and_issues.md#issues): I-01 requirement IDs (`WALL-1` → `REQ-WALL-001`?), I-02 derived functions, I-03 fewer than 3 tips, I-16 P1 scope, I-17 evaluation video storage; `vision/` and `storage/` packages in the structure plan. ADRs: frontend approach (Jinja2 + HTMX), pose model (MediaPipe), hold detection method (colour segmentation) |
+| Decisions to settle first | Stage 0 issues in the [register](risks_and_issues.md#issues): I-01 requirement ID format, I-02 derived functions, I-03 fewer than 3 tips, I-16 P1 scope, I-17 evaluation video storage (all resolved at the stage 0 kickoff); `vision/` and `storage/` packages in the structure plan. ADRs: frontend approach (Jinja2 + HTMX), pose model (MediaPipe), hold detection method (colour segmentation) |
 | Baselines | Agree [structure.md](diagrams/structure.md); draft `interfaces.md`, `database.md`, `pipeline.md`, `api.md` in `sys_eng/diagrams/` |
 | Tooling | Ruff, mypy and pytest settings in `pyproject.toml`; `.pre-commit-config.yaml`; Playwright browser; `scripts/log_check.sh` |
 | App skeleton | `create_app()`, settings (`PORT`, `DATA_DIR`, `SECRET_KEY`, `LOG_*`, `LLM_PROVIDER=none`), logging setup, SQLite connection, base template, health endpoint, smoke tests |
@@ -76,7 +76,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Requirements | ACC-1, ACC-2, ACC-3, ACC-4, BODY-1; ACC-5 via an admin command only |
+| Requirements | REQ-ACC-001, REQ-ACC-002, REQ-ACC-003, REQ-ACC-004, REQ-BODY-001; REQ-ACC-005 via an admin command only |
 | Functions | F1.1–F1.7, F1.8 (admin command), F1.9, F8.4 |
 | Build | User, Profile and BodyProfile tables; password hashing and session login; owner-scoped `Repository`; `MediaStore` interface with filesystem implementation and `open_for_analysis` window; account deletion that removes all records and files; `scripts/manage.py` (create user, reset password); a startup warning that the prototype isn't secure |
 | Tests | Wrong-user access is refused for every endpoint; deleting an account leaves nothing behind |
@@ -88,7 +88,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 - Create a second account in another browser and check that neither account can see the other's profile.
 - Delete the second account and check that you can no longer log in with it.
 
-**Exit:** acceptance tests for ACC-1–4 and BODY-1 pass, including the wrong-user tests.
+**Exit:** acceptance tests for REQ-ACC-001–004 and REQ-BODY-001 pass, including the wrong-user tests.
 
 ### Stage 2 — Walls and problems (v0.2)
 
@@ -96,7 +96,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Requirements | WALL-1, WALL-2, WALL-6 (manual path), WALL-5 |
+| Requirements | REQ-WALL-001, REQ-WALL-002, REQ-WALL-006 (manual path), REQ-WALL-005 |
 | Functions | F2.1–F2.4, F2.9, F2.11–F2.13 (manual first), F8.8 |
 | Build | Photo upload with location metadata stripped; colour-based hold detection behind `HoldDetector`; hold editor (tap to add/remove, mark start and top); the same editor without colour detection for outdoor or unmarked walls; scale tool (draw a line, enter its length) and wall-angle entry |
 | Evaluate | Hold detection against labelled wall photos: share of holds found, number of corrections needed |
@@ -117,7 +117,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Requirements | VID-1 (browser upload; written filming guidance instead of an in-camera frame) |
+| Requirements | REQ-VID-001 (browser upload; written filming guidance instead of an in-camera frame), REQ-VID-008, REQ-VID-009 |
 | Functions | F3.1 (guidance page), F3.2, F3.3, F3.4, F8.3, F8.8 |
 | Build | Upload with ffmpeg conversion to H.264 MP4 and a fixed frame rate; quality checks (climber in frame, lighting, camera movement); registering wall holds into the video frames; filming guidance page; delete a video and everything derived from it; analysis runs as a background job with a status display |
 | User manual | How to film an attempt (distance, angle, whole problem in view), uploading, what quality warnings mean, deleting videos |
@@ -136,7 +136,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Requirements | VID-2 |
+| Requirements | REQ-VID-002 |
 | Functions | F4.1–F4.4; shared body model (pose sanity checks, reach metrics); F1.10 default proportions scaled by height |
 | ADR / baselines | Baseline `pipeline.md`; confirm the pose model choice with real test videos |
 | Build | `PoseEstimator` interface with MediaPipe implementation; keypoint smoothing; contact timeline; move segmentation; metrics in real and body-relative units; skeleton overlay and move timeline view |
@@ -152,11 +152,11 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 ### Stage 5 — Faults and tips (v0.5)
 
-**Goal:** the core value: 3 to 5 confident, timestamped tips per attempt.
+**Goal:** the core value: up to 5 confident, timestamped tips per attempt.
 
 | Area | Work |
 |---|---|
-| Requirements | VID-3, VID-4 |
+| Requirements | REQ-VID-003, REQ-VID-004 |
 | Functions | F4.5, F4.6, F5.1–F5.5 |
 | Build | The five MVP fault rules from the fault catalogue; confidence scoring; ranking and filtering; tip templates; tips view with jump-to-timestamp; tip rating. Optional: LLM tip wording behind `LanguageModel` with template fallback ([ADR 003](decisions/003-llm-and-learned-model-use.md)) |
 | Evaluate | Precision and recall per fault type on the evaluation set; review sessions where experienced climbers rate tips |
@@ -180,7 +180,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Requirements | PLAN-1, PLAN-2, PLAN-3, PLAN-4, LOG-1 |
+| Requirements | REQ-PLAN-001, REQ-PLAN-002, REQ-PLAN-003, REQ-PLAN-004, REQ-LOG-001 |
 | Functions | F6.1–F6.5, F7.1, F7.2, F9.1, F9.2 (text first) |
 | Build | Exercise library in YAML, tagged by focus, muscle group, category, equipment and contraindications; mapping faults to focuses; equipment and injury filters (no finger loading); session scheduling over 2–4 weeks; warm-up block; plan and session-log views; plan progress on Home. Optional: injury intake from free text with a local LLM, confirmed by the user |
 | User manual | Building a plan, how equipment and injuries shape it, following sessions, logging them, safety notes |
@@ -199,7 +199,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Requirements | PLAN-5, LOG-2, WALL-3; WALL-6 automatic estimates (optional) |
+| Requirements | REQ-PLAN-005, REQ-LOG-002, REQ-WALL-003; REQ-WALL-006 automatic estimates (optional) |
 | Functions | F6.6, F7.3, F2.5; F2.11–F2.12 automatic (optional) |
 | Build | Workouts generated when the session starts, from current focuses (seeded random source); comparing tips across attempts on the same problem; saving a home wall for reuse. Optional: automatic scale and angle estimates (bolt spacing, body, edge lines) alongside the manual path; LLM "why this workout" explanation; tap-to-outline holds with SAM behind `Segmenter` |
 | Evaluate | If automatic scale is built: scale error against walls of known size |
@@ -234,18 +234,18 @@ These stages will be broken down in detail when they're next. Each still follows
 
 | Stage | Contents | Decisions needed first |
 |---|---|---|
-| **9 — Production security and platform** | Encryption at rest with per-user keys and decryption only inside the analysis window (F8.5, F8.6); TLS (F8.7); hardened login, email password reset (ACC-5); audit logging; data-protection compliance (injury history is health data) | ADR: where processing runs for the MVP (device, server or both), superseding ADR 001; ADR: key management |
+| **9 — Production security and platform** | Encryption at rest with per-user keys and decryption only inside the analysis window (F8.5, F8.6); TLS (F8.7); hardened login, email password reset (REQ-ACC-005); audit logging; data-protection compliance (injury history is health data) | ADR: where processing runs for the MVP (device, server or both), superseding ADR 001; ADR: key management |
 | **10 — MVP launch** | iOS and Android apps; guided in-camera filming frame (F3.1); onboarding on phone; consent before upload (F8.2) | ADR: mobile framework |
 | **Release 2** | System boards with pre-mapped layouts and grade progress; guided workouts (interval timer, rep recording); IRCRA test battery on demand and random spot tests in workouts; fitness stats and wearables; plus the five requirements deferred from the MVP (next section) | Board licensing; finger-safety approach before IRCRA tests 3 and 4 |
 | **Release 3** | Move feasibility checks (shared body model + IK, possibly MuJoCo/mink); problem generation; hold repositioning by grid ID; social, sharing and coach review; finger training | ADR: IK/physics library; safety approach for finger training |
 
 ### Release 2 — requirements deferred from the MVP
 
-BODY-2, VID-5, VID-6, VID-7 and WALL-4 were moved out of the MVP (register I-16). The detail worked out for them is kept here for when release 2 is planned. Natural groupings: the reference grid fits with system boards (both use grid IDs); body proportions, muscle estimates and problem beta fit with the IRCRA tests and stats as a "measure and compare" theme.
+REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007 and REQ-WALL-004 were moved out of the MVP (register I-16). The detail worked out for them is kept here for when release 2 is planned. Natural groupings: the reference grid fits with system boards (both use grid IDs); body proportions, muscle estimates and problem beta fit with the IRCRA tests and stats as a "measure and compare" theme.
 
 | Area | Work |
 |---|---|
-| Requirements | BODY-2, VID-5, VID-6, VID-7, WALL-4 |
+| Requirements | REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007, REQ-WALL-004 |
 | Functions | F1.10–F1.11 (photo), F4.7, F2.10, F3.5, F3.6, F4.8, F5.6, F5.7, F2.6–F2.8 |
 | Build | Body proportions from a calibration photo; muscle engagement estimate feeding plan focuses; video stabilisation and holds inferred from limb stops (outdoor); problem beta (upload with consent confirmation, analysis with the beta climber's proportions, move matching by holds, reach check against the user's body model, side-by-side playback); bolt-hole grid with IDs and grid editor. Build body proportions before problem beta |
 | Evaluate | Inferred holds against hand-tagged ones; muscle estimates reviewed by coaches (optionally checked offline with OpenSim); beta reach labels checked with pairs of climbers of different heights on the same problem; grid detection on real walls |

@@ -1,6 +1,6 @@
 # Package Structure: Prototype
 
-Status: **Proposed baseline, for team review** · Scope: proof-of-principle prototype ([ADR 001](../decisions/001-local-server-web-ui-for-prototype.md), [ADR 002](../decisions/002-accounts-and-phased-security.md))
+Status: **Baseline (agreed at the stage 0 kickoff, 29 Nov 2026)** · Scope: proof-of-principle prototype ([ADR 001](../decisions/001-local-server-web-ui-for-prototype.md), [ADR 002](../decisions/002-accounts-and-phased-security.md))
 
 This is the planned folder and module structure. Once agreed it becomes the baseline: adding, removing or moving a module afterwards is a design change to raise with the team first ([Developer's Guide §1](../developers_guide.md#11-design-first-then-code)). Function IDs (`F…`) refer to the [functional breakdown](../architecture/functional_breakdown.md).
 
@@ -15,6 +15,7 @@ spotter/
 │
 ├── app/                             The application
 │   ├── __init__.py
+│   ├── __main__.py                  `python -m app`: runs uvicorn on HOST/PORT from settings
 │   ├── main.py                      App factory: create_app(), mounts routes, static files, middleware
 │   ├── config.py                    Settings (pydantic-settings, read from .env)
 │   ├── logging_config.py            Logging setup (console + rotating file in logs/)
@@ -31,10 +32,12 @@ spotter/
 │   │   ├── analyses.py              Start analysis, status, tips, tip rating       F4, F5
 │   │   ├── plans.py                 Build and view plan                            F6
 │   │   ├── training_log.py          Mark sessions done, progress                   F7
+│   │   ├── health.py                Health check: app up, database reachable (stage 0)
 │   │   └── pages.py                 Home and static pages (e.g. filming guidance)  F3.1
 │   │
 │   ├── services/                    Business logic and orchestration
 │   │   ├── accounts.py              Accounts, password hashing, deletion cascade   F1, F8.3
+│   │   ├── health.py                App and database health check (stage 0)
 │   │   ├── walls.py                 Wall and hold-map management                   F2.3–F2.5
 │   │   ├── attempts.py              Video intake: transcode, quality check         F3
 │   │   ├── analysis.py              Runs the analysis pipeline as a background job F4.1–F4.7
@@ -88,6 +91,7 @@ spotter/
 │   │
 │   ├── schemas/                     Pydantic models crossing layers and API boundaries
 │   │   ├── account.py, wall.py, attempt.py, analysis.py, plan.py
+│   │   ├── health.py                Health check response (stage 0)
 │   │   └── pose.py                  Keypoints, frames, contact timeline, moves
 │   │
 │   ├── content/                     Authored content, validated on load
@@ -207,7 +211,7 @@ Modules marked *(R2)* belong to requirements deferred to release 2. They are kep
 
 ## 4. Open points
 
-1. `vision/` vs `services/`: the strategy's layer table has no separate analysis package. This plan adds `vision/` (and `storage/`) to keep computer-vision code free of HTTP and database concerns. Agree before baselining.
+1. ~~`vision/` vs `services/`~~ **Resolved at the stage 0 kickoff:** the `vision/` and `storage/` packages are part of the baseline.
 2. Background job handling: FastAPI `BackgroundTasks` for the prototype ([tech stack](../architecture/tech_stack.md)); revisit if analyses need to survive a server restart.
 3. Release 2 additions (guided workouts, IRCRA tests and spot tests) will need new modules, e.g. `services/workout_runner.py`, `services/testing.py`, `content/tests/ircra.yaml`, and timer UI in `static/js/`. They aren't part of this baseline.
 4. Release 3 move feasibility checks will add `vision/feasibility.py` (IK + balance on top of `body_model.py`), possibly backed by MuJoCo/mink; not part of this baseline.

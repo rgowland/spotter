@@ -1,0 +1,60 @@
+# Interface Map
+
+Status: **Draft** · Each Protocol is baselined at the kickoff of the stage that first implements it
+
+Protocols live in `app/interfaces.py`; each gets a contract test in `tests/contracts/`. Package rules are in [structure.md §2](structure.md#2-layer-dependencies).
+
+## Services and the interfaces they depend on
+
+```mermaid
+flowchart LR
+    subgraph services[services/]
+        ACC[accounts]
+        WAL[walls]
+        ATT[attempts]
+        ANA[analysis]
+        FB[feedback]
+        PL[planning]
+        INJ[injury_intake]
+        TL[training_log]
+    end
+    subgraph protocols[interfaces.py]
+        REPO[[Repository]]
+        MS[[MediaStore]]
+        HD[[HoldDetector]]
+        PE[[PoseEstimator]]
+        LM[[LanguageModel]]
+        SEG[[Segmenter]]
+    end
+    ACC --> REPO
+    ACC --> MS
+    WAL --> REPO
+    WAL --> MS
+    WAL --> HD
+    WAL -.optional.-> SEG
+    ATT --> REPO
+    ATT --> MS
+    ANA --> MS
+    ANA --> PE
+    ANA --> REPO
+    FB --> LM
+    FB --> REPO
+    PL --> REPO
+    PL -.optional.-> LM
+    INJ --> LM
+    TL --> REPO
+```
+
+## Protocols
+
+| Protocol | Key methods (draft) | Implementations | Stage |
+|---|---|---|---|
+| `Repository` (one per aggregate) | `get(owner_id, id)`, `list(owner_id, ...)`, `add(owner_id, item)`, `delete(owner_id, id)`; every method takes the owner's ID | `storage/repository.py` | 1 |
+| `MediaStore` | `save(owner_id, kind, stream) -> media_id`, `open_for_analysis(owner_id, media_id)` (context manager: the future decryption window), `delete(owner_id, media_id)`, `delete_all(owner_id)` | `storage/media_fs.py` (plain files) | 1 |
+| `HoldDetector` | `detect(image, colour) -> list[CandidateHold]` | `vision/holds.py` ([ADR 006](../decisions/006-hold-detection-colour-segmentation.md)) | 2 |
+| `PoseEstimator` | `estimate(video) -> PoseSequence` (keypoints per frame with per-joint confidence) | `vision/pose_mediapipe.py` ([ADR 005](../decisions/005-pose-estimation-mediapipe.md)) | 4 |
+| `LanguageModel` | `generate(task, input_model, output_schema) -> output_model`; raises a domain error on failure so callers fall back | `llm/ollama_model.py`, `llm/anthropic_model.py`, `llm/openai_model.py`, fake in tests ([ADR 003](../decisions/003-llm-and-learned-model-use.md)) | 5 (optional) |
+| `Segmenter` *(optional)* | `outline(image, point) -> Polygon` | `vision/segmentation_sam.py` | 7 (optional) |
+| `GridFitter` *(R2)* | `fit(positions) -> Grid` | `vision/wall_grid.py` | Release 2 |
+
+Routes depend on services only, and receive services and their Protocol implementations through FastAPI `Depends()`.

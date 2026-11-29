@@ -18,7 +18,7 @@ The MVP succeeds if climbers find the tips accurate and useful enough to come ba
 
 **Goals**
 
-- Give each uploaded attempt 3 to 5 tips that are specific to the video and the problem.
+- Give each uploaded attempt up to 5 confident tips that are specific to the video and the problem.
 - Identify a problem's holds from a photo by colour, with an easy manual fix.
 - Turn the tips into a plan with strength, stability and flexibility work the user can actually do with their equipment.
 
@@ -49,7 +49,7 @@ Three groups of boulderers use the app solo, each with a different wall.
 | System-board climber | Standard boards such as Moon, Kilter or Tension | Analyse attempts on known layouts and track progress by grade |
 | Outdoor boulderer | Natural rock: no colour-coded holds, no bolt holes, variable light, often filmed hand-held | Analyse attempts on an outdoor problem and train for it |
 
-The MVP covers gym and home walls through colour detection. Outdoor problems are supported by tagging holds by hand (WALL-5); inferring holds from where the climber's hands and feet stop in the video (VID-6) follows in release 2. System boards come in a later release once hold layouts and licensing are settled.
+The MVP covers gym and home walls through colour detection. Outdoor problems are supported by tagging holds by hand (REQ-WALL-005); inferring holds from where the climber's hands and feet stop in the video (REQ-VID-006) follows in release 2. System boards come in a later release once hold layouts and licensing are settled.
 
 ## Functional requirements
 
@@ -57,33 +57,35 @@ P0 items are required for the MVP, P1 items should ship if time allows. R2 items
 
 | ID | Requirement | Priority |
 | --- | --- | --- |
-| ACC-1 | Create an account and set wall type (gym, home wall, outdoor), equipment and injury history | P0 |
-| ACC-2 | Log in and out; each user can see and change only their own walls, videos, analyses and plans | P0 |
-| ACC-3 | Edit profile details (wall type, equipment, injury history) | P0 |
-| ACC-4 | Delete the account and all of its data (videos, photos, analyses, plans, logs of sessions) | P0 |
-| ACC-5 | Reset a forgotten password | P1 |
-| BODY-1 | Record the climber's height (required), and optionally weight and arm span, and let them update these at any time | P0 |
-| BODY-2 | Estimate the climber's body proportions (limb and segment lengths, ape index) from a calibration photo scaled by their height, with defaults from standard body proportions when no photo is given, and let the user correct them | R2 |
-| WALL-1 | Photograph a wall and detect holds of a chosen colour | P0 |
-| WALL-2 | Add or remove holds manually and mark start and top holds | P0 |
-| WALL-3 | Save a home wall and reuse it for later analyses | P1 |
-| WALL-4 | Optionally generate a reference grid of every potential hold position (bolt holes, occupied or empty), give each a battleship-style ID such as `D7`, and let the user correct it. The grid need not be rectangular (e.g. staggered rows, angled panels, kickers) | R2 |
-| WALL-5 | Define a problem without colour detection by tagging holds by hand on a photo or a video frame (outdoor rock, unmarked walls) | P1 |
-| WALL-6 | Estimate the scale of each wall or problem (pixels to metres) and the wall angle, and let the user correct them, e.g. by drawing a line of known length or entering the angle | P0 |
-| VID-1 | Upload or record a video of an attempt, with a guided filming frame | P0 |
-| VID-2 | Estimate body pose and split the attempt into moves | P0 |
-| VID-3 | Detect the movement faults listed below and rank them by impact | P0 |
-| VID-4 | Show 3 to 5 tips, each linked to a timestamp in the video | P0 |
-| VID-5 | Estimate from the climber's poses which muscle groups must be engaged to hold each position, and feed the result into the plan | R2 |
-| VID-6 | When no hold map exists (e.g. outdoors), infer the holds used from where the climber's hands and feet stop during the attempt, and let the user confirm or correct them | R2 |
-| VID-7 | Add videos of other climbers on the same problem as "problem beta"; compare the user's attempt with each beta, taking account of the different body proportions of each climber (e.g. flag beta that relies on more reach than the user has) | R2 |
-| PLAN-1 | Generate a 2 to 4 week plan from the faults found | P0 |
-| PLAN-2 | Include strength, stability and flexibility exercises with demos, sets, reps and easier or harder variations | P0 |
-| PLAN-3 | Filter exercises by the equipment the user has | P0 |
-| PLAN-4 | Include a warm-up and mobility block in every session | P0 |
-| PLAN-5 | Generate each workout's exercises at the time of use, randomly selected to fit the user's current focuses, equipment and safety constraints | P1 |
-| LOG-1 | Log completed sessions and mark them done | P0 |
-| LOG-2 | Compare tips across later attempts at the same problem | P1 |
+| REQ-ACC-001 | Create an account and set wall type (gym, home wall, outdoor), equipment and injury history | P0 |
+| REQ-ACC-002 | Log in and out; each user can see and change only their own walls, videos, analyses and plans | P0 |
+| REQ-ACC-003 | Edit profile details (wall type, equipment, injury history) | P0 |
+| REQ-ACC-004 | Delete the account and all of its data (videos, photos, analyses, plans, logs of sessions) | P0 |
+| REQ-ACC-005 | Reset a forgotten password | P1 |
+| REQ-BODY-001 | Record the climber's height (required), and optionally weight and arm span, and let them update these at any time | P0 |
+| REQ-BODY-002 | Estimate the climber's body proportions (limb and segment lengths, ape index) from a calibration photo scaled by their height, with defaults from standard body proportions when no photo is given, and let the user correct them | R2 |
+| REQ-WALL-001 | Photograph a wall and detect holds of a chosen colour | P0 |
+| REQ-WALL-002 | Add or remove holds manually and mark start and top holds | P0 |
+| REQ-WALL-003 | Save a home wall and reuse it for later analyses | P1 |
+| REQ-WALL-004 | Optionally generate a reference grid of every potential hold position (bolt holes, occupied or empty), give each a battleship-style ID such as `D7`, and let the user correct it. The grid need not be rectangular (e.g. staggered rows, angled panels, kickers) | R2 |
+| REQ-WALL-005 | Define a problem without colour detection by tagging holds by hand on a photo or a video frame (outdoor rock, unmarked walls) | P1 |
+| REQ-WALL-006 | Estimate the scale of each wall or problem (pixels to metres) and the wall angle, and let the user correct them, e.g. by drawing a line of known length or entering the angle | P0 |
+| REQ-VID-001 | Upload or record a video of an attempt, with a guided filming frame | P0 |
+| REQ-VID-002 | Estimate body pose and split the attempt into moves | P0 |
+| REQ-VID-003 | Detect the movement faults listed below and rank them by impact | P0 |
+| REQ-VID-004 | Show up to 5 tips, each linked to a timestamp in the video. Show only tips the system is confident in; when fewer than 3 (or none) qualify, say why rather than lowering the bar | P0 |
+| REQ-VID-005 | Estimate from the climber's poses which muscle groups must be engaged to hold each position, and feed the result into the plan | R2 |
+| REQ-VID-006 | When no hold map exists (e.g. outdoors), infer the holds used from where the climber's hands and feet stop during the attempt, and let the user confirm or correct them | R2 |
+| REQ-VID-007 | Add videos of other climbers on the same problem as "problem beta"; compare the user's attempt with each beta, taking account of the different body proportions of each climber (e.g. flag beta that relies on more reach than the user has) | R2 |
+| REQ-VID-008 | Check each uploaded video's quality (climber in frame, lighting, camera movement) and warn the user with the reason when it's too poor to analyse reliably | P0 |
+| REQ-VID-009 | Map the problem's holds from the wall photo into the video frames, so contacts with holds can be detected | P0 |
+| REQ-PLAN-001 | Generate a 2 to 4 week plan from the faults found | P0 |
+| REQ-PLAN-002 | Include strength, stability and flexibility exercises with demos, sets, reps and easier or harder variations | P0 |
+| REQ-PLAN-003 | Filter exercises by the equipment the user has | P0 |
+| REQ-PLAN-004 | Include a warm-up and mobility block in every session | P0 |
+| REQ-PLAN-005 | Generate each workout's exercises at the time of use, randomly selected to fit the user's current focuses, equipment and safety constraints | P1 |
+| REQ-LOG-001 | Log completed sessions and mark them done | P0 |
+| REQ-LOG-002 | Compare tips across later attempts at the same problem | P1 |
 
 **Faults detected in the MVP:** hips away from the wall, arms bent early, late foot placement, hesitation before a move, and feet cutting loose.
 
@@ -137,7 +139,7 @@ Each phase starts only when the gate before it is met. Dates are to be set once 
 1. **Prototype:** hold detection and pose analysis on a small set of test videos. Gate: tips judged accurate by experienced climbers.
 2. **Private beta:** full core flow with a small group of gym and home-wall climbers. Gate: tip usefulness and plan completion meet the targets set from the metrics above.
 3. **MVP launch:** iOS and Android release with onboarding, plans and session logging.
-4. **Release 2:** system boards and the wall reference grid; guided workouts; IRCRA tests and stats; body proportions from photos, muscle engagement estimates, problem beta and outdoor hold inference (BODY-2, VID-5, VID-7, VID-6, WALL-4, deferred from the MVP).
+4. **Release 2:** system boards and the wall reference grid; guided workouts; IRCRA tests and stats; body proportions from photos, muscle engagement estimates, problem beta and outdoor hold inference (REQ-BODY-002, REQ-VID-005, REQ-VID-007, REQ-VID-006, REQ-WALL-004, deferred from the MVP).
 5. **Release 3:** wall problem generation, hold repositioning, social and coach features.
 
 ## Open questions

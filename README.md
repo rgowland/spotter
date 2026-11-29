@@ -4,7 +4,7 @@ Spotter turns a video of a bouldering attempt into prioritised movement tips and
 
 The current version is a **proof-of-principle prototype**: a local Python server with a web interface. A phone is used only as a camera, and all processing happens on your computer ([ADR 001](sys_eng/decisions/001-local-server-web-ui-for-prototype.md)).
 
-> **Status:** design complete, implementation not started. Next up is **stage 0 (foundations)** of the [implementation plan](sys_eng/implementation_plan.md). Until then there is nothing to run beyond the development tools.
+> **Status:** stage 0 (foundations) of the [implementation plan](sys_eng/implementation_plan.md): the app starts and shows a home page and health check. Climbing features arrive from stage 1. See the [user manual](docs/user_manual.md#what-you-can-do-now) for what works now.
 
 > **Prototype security:** the prototype has basic accounts but no encryption or TLS. Run it only on a trusted machine, never on the internet, and only with data from consenting test climbers ([ADR 002](sys_eng/decisions/002-accounts-and-phased-security.md)).
 
@@ -50,14 +50,20 @@ Settings are read from `.env`; nothing is hard-coded. `.env.example` lists what 
 
 | Setting | Purpose | Status |
 |---|---|---|
-| `PORT` | Local server port (default **8006**, registered in the shared `ports.md` one level up) | Available |
-| `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL` | Where data and logs go; log detail | Stage 0 |
+| `PORT` | Local server port, **required** (8006, registered in the shared `ports.md` one level up) | Available |
+| `HOST` | Address to listen on; keep `127.0.0.1` so the prototype isn't reachable from other machines | Available |
+| `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL` | Where the database, uploads and logs go; log detail | Available |
+| `EVAL_DATA_DIR` | Folder outside the repo holding evaluation videos (developers only) | Available |
 | `SECRET_KEY` | Signs session cookies | Stage 1 |
-| `LLM_PROVIDER` (`none` · `ollama` · `anthropic` · `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Optional language model; `none` uses the built-in templates | When LLM features land (stage 5 onwards) |
+| `LLM_PROVIDER` (`none` · `ollama` · `anthropic` · `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Optional language model; `none` uses the built-in templates | `LLM_PROVIDER` available (default `none`); the rest when LLM features land (stage 5 onwards) |
 
 ### Running the app
 
-Not available yet. Stage 0 adds the server entry point; this section will then give the command to start it and the address to open.
+```bash
+uv run python -m app
+```
+
+Then open `http://127.0.0.1:8006` (or whatever `HOST` and `PORT` are set to in `.env`). Press Ctrl+C to stop. The database and logs are created in `data/` and `logs/` on first start. `http://127.0.0.1:8006/health` shows whether the app and database are up.
 
 ## Developer setup
 
@@ -80,7 +86,7 @@ uv run playwright install chromium
 
 On a fresh Linux machine you may also need its system libraries: `uv run playwright install-deps chromium`.
 
-### 3. Install the git hooks (from stage 0)
+### 3. Install the git hooks
 
 ```bash
 uv run pre-commit install
@@ -114,7 +120,7 @@ All three must pass, in this order, before a task is marked complete:
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
-uv run mypy app/
+uv run mypy app/ evaluation/ tests/
 uv run pytest --cov=app --cov-fail-under=90
 ```
 
@@ -127,7 +133,7 @@ Other test tiers, run when in scope:
 | End-to-end | `uv run pytest tests/e2e/ -v` | When templates, UI routes or frontend behaviour change |
 | Requirement coverage | `uv run pytest --collect-only -q -m req` | Session end, stage close |
 
-The `app/` package, the `tests/` folders and the Ruff/mypy/pytest configuration in `pyproject.toml` are created in stage 0; until then, these commands have nothing to check.
+At the start of each session, `scripts/log_check.sh` lists warnings and errors logged since the last check.
 
 ### Development process in brief
 
