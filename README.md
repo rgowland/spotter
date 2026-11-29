@@ -38,7 +38,7 @@ The current version is a **proof-of-principle prototype**: a local Python server
 ### Basic setup
 
 ```bash
-git clone <repo-url> spotter
+git clone git@github.com:rgowland/spotter.git
 cd spotter
 uv sync --no-dev        # runtime dependencies only
 cp .env.example .env    # local settings; edit if needed

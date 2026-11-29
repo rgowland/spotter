@@ -24,10 +24,10 @@ Current stage and backlog ([Developer's Guide §9](developers_guide.md#9-stages-
 - [x] Quality gate passes (ruff, mypy, pytest ≥ 90% coverage); e2e passes
 - [x] User manual: getting started and stage 0 Try it scenarios
 - [x] README: running the app, pre-commit
-- [ ] Team review of the stage 0 branch, then merge to `main`
+- [ ] Review the stage 0 pull request on GitHub, then merge to `main`
 - [ ] Demo the Try it scenarios on a fresh checkout
 - [ ] Collect the first consented evaluation videos and label them (continues through stages 1–4; R-12)
-- [ ] Assign owners in the [risks and issues register](risks_and_issues.md)
+- [x] Assign owners in the [risks and issues register](risks_and_issues.md) (all RIG)
 - [ ] Close: archive stage 0 to `archive/v0.0.md`
 
 ## Backlog

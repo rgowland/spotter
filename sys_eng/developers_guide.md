@@ -116,9 +116,11 @@ Keep branches short-lived and focused on one requirement or task. Rebase on or m
 - Message: a short imperative summary line (≤ 72 characters), a blank line, then *why* if it isn't obvious. Reference requirement IDs where relevant, e.g. `Add colour-based hold detection (REQ-WALL-001)`.
 - Commit `pyproject.toml` and `uv.lock` together.
 
-### Pull requests *(to agree: hosting and review rules)*
+### Pull requests *(to agree: review rules once there is more than one developer)*
 
-- Open a pull request into `main` for every branch.
+The repository is hosted on GitHub at [rgowland/spotter](https://github.com/rgowland/spotter).
+
+- Push your branch and open a pull request into `main` for every branch (from GitHub, or the VS Code GitHub extension).
 - At least **one review from another developer** before merging.
 - The PR description says what changed, which requirement IDs and stage it belongs to, how it was tested, evaluation results if analysis changed, and any change to a baseline, ADR or the user manual.
 - The author merges after approval and a green quality gate. Delete the branch after merging.
