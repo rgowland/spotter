@@ -16,6 +16,7 @@ The current version is a **proof-of-principle prototype**: a local Python server
 | How we develop: process, standards, definition of done | [Developer's Guide](sys_eng/developers_guide.md) |
 | Requirements | [PRD](sys_eng/PRD.md) |
 | Build stages and what each delivers | [Implementation plan](sys_eng/implementation_plan.md) |
+| Risks and open issues | [Risks and issues register](sys_eng/risks_and_issues.md) |
 | Functions, features and traceability | [Functional breakdown](sys_eng/architecture/functional_breakdown.md) |
 | Tools and libraries | [Tech stack](sys_eng/architecture/tech_stack.md) |
 | Module layout and interfaces | [Structure plan](sys_eng/diagrams/structure.md) |

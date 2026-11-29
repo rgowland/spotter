@@ -38,7 +38,8 @@ Rules that follow from this:
 | Document | Holds | Update when |
 |---|---|---|
 | [PRD.md](PRD.md) | Requirements with IDs, priorities, non-functional requirements, risks, open questions | Scope changes or a requirement is clarified, **before** building it |
-| [architecture/functional_breakdown.md](architecture/functional_breakdown.md) | Functions (`F<n>.<m>`), features (`FT-<n>`), traceability, prototype allocation, open issues | A requirement or function is added or changed |
+| [architecture/functional_breakdown.md](architecture/functional_breakdown.md) | Functions (`F<n>.<m>`), features (`FT-<n>`), traceability, prototype allocation | A requirement or function is added or changed |
+| [risks_and_issues.md](risks_and_issues.md) | Risks (`R-nn`) with mitigations, issues (`I-nn`) with the stage they're needed by | A risk or issue is found, changes or is resolved; reviewed at every stage kickoff and close |
 | [architecture/tech_stack.md](architecture/tech_stack.md) | Decided and proposed tools and libraries | A dependency is proposed, decided or removed |
 | [diagrams/](diagrams/) | Baselined structure, interfaces, database, pipeline and API diagrams | Planned *before* a structural change (section 7) |
 | [decisions/](decisions/) | ADRs | Before coding a significant decision (section 8) |
@@ -81,6 +82,7 @@ spotter/
     ├── PRD.md
     ├── developers_guide.md   This guide
     ├── implementation_plan.md
+    ├── risks_and_issues.md   Risk and issue register
     ├── architecture/         Functional breakdown, tech stack
     ├── diagrams/             Baselined Mermaid diagrams (structure.md so far)
     ├── decisions/            ADRs
@@ -310,13 +312,13 @@ The [implementation plan](implementation_plan.md) splits the work into **stages*
 - `sys_eng/todo.md` holds the **current stage's** tasks and a **backlog**. Take a task by putting your name on it, so two people don't pick up the same one.
 - Every stage runs the same steps:
 
-  1. **Kickoff:** confirm the stage's requirements have IDs; write **failing** acceptance tests tagged with their IDs; baseline the diagrams the stage touches; write the stage's ADRs; put the tasks in `todo.md`; agree all of this as a team.
+  1. **Kickoff:** confirm the stage's requirements have IDs; resolve the [issues](risks_and_issues.md#issues) needed by this stage and review its [risks](risks_and_issues.md#risks); write **failing** acceptance tests tagged with their IDs; baseline the diagrams the stage touches; write the stage's ADRs; put the tasks in `todo.md`; agree all of this as a team.
   2. **Build** bottom-up through the layers, one branch and pull request per task.
   3. **Quality gate** (section 10).
   4. **Evaluate** against the evaluation set, if the stage touches detection or analysis.
   5. **Update the user manual** ([docs/user_manual.md](../docs/user_manual.md)): new features in user terms, the "what you can do now" summary, the stage's **Try it** scenarios, and any prototype limitations.
   6. **Demo** the Try it scenarios to the team on a fresh database.
-  7. **Close:** check requirement test coverage; update the PRD and README if anything changed; archive the stage.
+  7. **Close:** check requirement test coverage; update the PRD and README if anything changed; update the [risks and issues register](risks_and_issues.md) (close resolved items with their resolution, add new ones); archive the stage.
 
 - **Archiving:** copy the stage section to `sys_eng/archive/vX.Y.md` (including deferred items), add a row to `sys_eng/archive/README.md`, remove it from `todo.md`, move deferred items to the backlog marked `(deferred from vX.Y)`, and review the whole backlog: promote, remove or keep each item.
 - A stage with a **gate** (prototype gate after stage 5, beta gate after stage 8) doesn't move on until the gate is met.
@@ -336,7 +338,7 @@ The [implementation plan](implementation_plan.md) splits the work into **stages*
 4. Stop any processes you started (dev server, background jobs).
 5. Update `todo.md` (close done tasks, add new ones), the PRD if a requirement was clarified, the user manual and README if user-facing behaviour or setup changed.
 6. Commit with a specific message and push your branch.
-7. Note anything that needs a team decision before the next session.
+7. Note anything that needs a team decision before the next session, and add new risks or issues to the [register](risks_and_issues.md).
 
 ### 9.3 Each task
 

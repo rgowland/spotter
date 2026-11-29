@@ -20,10 +20,8 @@ flowchart LR
     S4 --> S5[5 Faults and tips]
     S5 --> G1{{Prototype gate}}
     G1 --> S6[6 Training plans and logging]
-    S6 --> S7a[7a Plan extensions]
-    S4 --> S7b[7b Vision extensions]
-    S7a --> S8[8 Private beta readiness]
-    S7b --> S8
+    S6 --> S7[7 MVP extensions]
+    S7 --> S8[8 Private beta readiness]
     S8 --> G2{{Beta gate}}
     G2 --> S9[9 Production security and platform]
     S9 --> S10[10 MVP launch]
@@ -37,6 +35,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 1. **Kickoff** ([Developer's Guide §9](developers_guide.md#91-stages)):
    - confirm the stage's requirements have IDs in the PRD;
+   - resolve the [issues](risks_and_issues.md#issues) needed by this stage and review its [risks](risks_and_issues.md#risks);
    - write **failing acceptance tests** for them, tagged with `@pytest.mark.req`;
    - baseline the diagrams the stage touches;
    - write any ADRs listed for the stage;
@@ -46,7 +45,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 4. **Evaluate:** for stages that change detection or analysis, run the evaluation set and record the results.
 5. **Update the user manual** ([docs/user_manual.md](../docs/user_manual.md)): describe the new features in user terms, update the "what you can do now" summary, and add the stage's **Try it** scenarios (listed below) so anyone can check the features built so far. Mark anything that's a prototype limitation.
 6. **Demo** the Try it scenarios to the team on a fresh database. They double as the e2e test scenarios.
-7. **Close:** check requirement test coverage (`pytest --collect-only -q -m req`), update the PRD and README if anything changed, and archive the version.
+7. **Close:** check requirement test coverage (`pytest --collect-only -q -m req`), update the PRD and README if anything changed, update the [risks and issues register](risks_and_issues.md), and archive the version.
 
 ---
 
@@ -58,7 +57,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Decisions to settle first | From the functional breakdown's open issues: requirement ID format (`WALL-1` → `REQ-WALL-001`?); whether fewer than 3 tips are allowed; `vision/` and `storage/` packages in the structure plan. ADRs: frontend approach (Jinja2 + HTMX), pose model (MediaPipe), hold detection method (colour segmentation) |
+| Decisions to settle first | Stage 0 issues in the [register](risks_and_issues.md#issues): I-01 requirement IDs (`WALL-1` → `REQ-WALL-001`?), I-02 derived functions, I-03 fewer than 3 tips, I-16 P1 scope, I-17 evaluation video storage; `vision/` and `storage/` packages in the structure plan. ADRs: frontend approach (Jinja2 + HTMX), pose model (MediaPipe), hold detection method (colour segmentation) |
 | Baselines | Agree [structure.md](diagrams/structure.md); draft `interfaces.md`, `database.md`, `pipeline.md`, `api.md` in `sys_eng/diagrams/` |
 | Tooling | Ruff, mypy and pytest settings in `pyproject.toml`; `.pre-commit-config.yaml`; Playwright browser; `scripts/log_check.sh` |
 | App skeleton | `create_app()`, settings (`PORT`, `DATA_DIR`, `SECRET_KEY`, `LOG_*`, `LLM_PROVIDER=none`), logging setup, SQLite connection, base template, health endpoint, smoke tests |
@@ -194,46 +193,26 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 **Exit:** acceptance tests pass; plans reviewed by an experienced climber or coach for safety.
 
-### Stage 7a — Plan extensions (v0.7)
+### Stage 7 — MVP extensions (v0.7)
 
-**Goal:** the P1 features on the planning side.
+**Goal:** the remaining P1 features of the MVP.
 
 | Area | Work |
 |---|---|
-| Requirements | PLAN-5, LOG-2, WALL-3 |
-| Functions | F6.6, F7.3, F2.5 |
-| Build | Workouts generated when the session starts, from current focuses (seeded random source); comparing tips across attempts on the same problem; saving a home wall for reuse. Optional: LLM "why this workout" explanation |
-| User manual | Fresh workouts, comparing attempts, saving your home wall |
+| Requirements | PLAN-5, LOG-2, WALL-3; WALL-6 automatic estimates (optional) |
+| Functions | F6.6, F7.3, F2.5; F2.11–F2.12 automatic (optional) |
+| Build | Workouts generated when the session starts, from current focuses (seeded random source); comparing tips across attempts on the same problem; saving a home wall for reuse. Optional: automatic scale and angle estimates (bolt spacing, body, edge lines) alongside the manual path; LLM "why this workout" explanation; tap-to-outline holds with SAM behind `Segmenter` |
+| Evaluate | If automatic scale is built: scale error against walls of known size |
+| User manual | Fresh workouts, comparing attempts, saving your home wall (and automatic scale, if built) |
 
 **Try it:**
 - Open the same planned session twice (on different days or after resetting it) and see different exercises matching the same focus.
 - Upload a second attempt on a problem and see which tips have improved.
 - Save your home wall, then start a new analysis on it without re-taking the photo.
 
-### Stage 7b — Vision extensions (v0.8)
+### Stage 8 — Private beta readiness (v0.8)
 
-**Goal:** the P1 features on the analysis side. Can run in parallel with 7a once stage 4 is done; each item can ship on its own.
-
-| Area | Work |
-|---|---|
-| Requirements | VID-6, BODY-2, VID-5, WALL-4, WALL-6 (automatic estimates), VID-7 |
-| Functions | F3.5, F2.10, F1.10–F1.11 (photo), F4.7, F2.6–F2.8, F2.11–F2.12 (automatic), F3.6, F4.8, F5.6, F5.7 |
-| Build | Video stabilisation and holds inferred from limb stops (outdoor); body proportions from a calibration photo; muscle engagement estimate feeding plan focuses; bolt-hole grid with IDs and grid editor; automatic scale and angle estimates; problem beta (upload with consent confirmation, analysis with the beta climber's proportions, move matching by holds, reach check against the user's body model, side-by-side playback). Optional: tap-to-outline holds with SAM behind `Segmenter`. Problem beta is best built after body proportions and scale |
-| Evaluate | Inferred holds against hand-tagged ones; scale error against walls of known size; muscle estimates reviewed by coaches (and optionally checked offline with OpenSim); beta reach labels checked with pairs of climbers of different heights on the same problem |
-| User manual | Outdoor analysis without tagging, calibration photo, muscle engagement view, wall grid and hold IDs, automatic scale, adding and comparing problem beta (including consent) |
-
-**Try it:**
-- Upload an outdoor attempt without tagging holds and confirm the holds the app found.
-- Take a calibration photo and compare the estimated arm span with your measured one.
-- Open an analysis and see which muscle groups each position demanded, and how the plan reflects them.
-- Generate a grid on your home wall and describe a problem by hold IDs (e.g. "start D3 + F3, top K18").
-- Let the app estimate scale and angle, then compare with your manual values.
-- Add a video of a taller friend on a problem you've attempted (with their agreement and height), play the two side by side, and find the moves flagged as needing more reach than you have.
-- Add a beta video from a climber of similar height and see where your hold sequence or hip position differs.
-
-### Stage 8 — Private beta readiness (v0.9)
-
-**Goal:** a small group of gym, home-wall and outdoor climbers can use the full loop on a trusted server.
+**Goal:** a small group of gym, home-wall and outdoor climbers can use the full loop on a trusted server. (Outdoor problems use hand-tagged holds in the MVP.)
 
 | Area | Work |
 |---|---|
@@ -257,11 +236,29 @@ These stages will be broken down in detail when they're next. Each still follows
 |---|---|---|
 | **9 — Production security and platform** | Encryption at rest with per-user keys and decryption only inside the analysis window (F8.5, F8.6); TLS (F8.7); hardened login, email password reset (ACC-5); audit logging; data-protection compliance (injury history is health data) | ADR: where processing runs for the MVP (device, server or both), superseding ADR 001; ADR: key management |
 | **10 — MVP launch** | iOS and Android apps; guided in-camera filming frame (F3.1); onboarding on phone; consent before upload (F8.2) | ADR: mobile framework |
-| **Release 2** | System boards with pre-mapped layouts and grade progress; guided workouts (interval timer, rep recording); IRCRA test battery on demand and random spot tests in workouts; fitness stats and wearables | Board licensing; finger-safety approach before IRCRA tests 3 and 4 |
+| **Release 2** | System boards with pre-mapped layouts and grade progress; guided workouts (interval timer, rep recording); IRCRA test battery on demand and random spot tests in workouts; fitness stats and wearables; plus the five requirements deferred from the MVP (next section) | Board licensing; finger-safety approach before IRCRA tests 3 and 4 |
 | **Release 3** | Move feasibility checks (shared body model + IK, possibly MuJoCo/mink); problem generation; hold repositioning by grid ID; social, sharing and coach review; finger training | ADR: IK/physics library; safety approach for finger training |
+
+### Release 2 — requirements deferred from the MVP
+
+BODY-2, VID-5, VID-6, VID-7 and WALL-4 were moved out of the MVP (register I-16). The detail worked out for them is kept here for when release 2 is planned. Natural groupings: the reference grid fits with system boards (both use grid IDs); body proportions, muscle estimates and problem beta fit with the IRCRA tests and stats as a "measure and compare" theme.
+
+| Area | Work |
+|---|---|
+| Requirements | BODY-2, VID-5, VID-6, VID-7, WALL-4 |
+| Functions | F1.10–F1.11 (photo), F4.7, F2.10, F3.5, F3.6, F4.8, F5.6, F5.7, F2.6–F2.8 |
+| Build | Body proportions from a calibration photo; muscle engagement estimate feeding plan focuses; video stabilisation and holds inferred from limb stops (outdoor); problem beta (upload with consent confirmation, analysis with the beta climber's proportions, move matching by holds, reach check against the user's body model, side-by-side playback); bolt-hole grid with IDs and grid editor. Build body proportions before problem beta |
+| Evaluate | Inferred holds against hand-tagged ones; muscle estimates reviewed by coaches (optionally checked offline with OpenSim); beta reach labels checked with pairs of climbers of different heights on the same problem; grid detection on real walls |
+| User manual | Calibration photo, muscle engagement view, outdoor analysis without tagging, adding and comparing problem beta (including consent), wall grid and hold IDs |
+
+**Try it:**
+- Take a calibration photo and compare the estimated arm span with your measured one.
+- Open an analysis and see which muscle groups each position demanded, and how the plan reflects them.
+- Upload an outdoor attempt without tagging holds and confirm the holds the app found.
+- Add a video of a taller friend on a problem you've attempted (with their agreement and height), play the two side by side, and find the moves flagged as needing more reach than you have.
+- Add a beta video from a climber of similar height and see where your hold sequence or hip position differs.
+- Generate a grid on your home wall and describe a problem by hold IDs (e.g. "start D3 + F3, top K18").
 
 ## Risks to the plan
 
-- **Evaluation data is on the critical path.** Stages 4 and 5 can't be judged without labelled, consented videos, so collection starts in stage 0.
-- **Stage 5 may need several iterations** before the prototype gate is met; the plan doesn't move to stage 6 until it is.
-- **Stage 7b items are research-heavy** (outdoor holds, scale, muscle estimates). Each ships independently, so one stalling doesn't block the others or the beta.
+Risks to the plan (evaluation data on the critical path, stage 5 iterations, research-heavy release 2 features) are tracked with the product risks in the [risks and issues register](risks_and_issues.md) (R-12 to R-14).
