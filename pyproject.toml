@@ -1,0 +1,33 @@
+[project]
+name = "spotter"
+version = "0.1.0"
+description = "Turns bouldering attempt videos into movement tips and training plans (prototype)"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "av>=19.0.2",
+    "fastapi>=0.165.0",
+    "jinja2>=3.1.6",
+    "mediapipe>=1.2.3",
+    "numpy>=2.5.5",
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.3",
+    "python-multipart>=0.0.34",
+    "pyyaml>=6.0.4",
+    "scipy>=1.18.1",
+    "sqlmodel>=0.0.50",
+    "uvicorn[standard]>=0.55.0",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.29.0",
+    "jupyter>=1.1.1",
+    "mypy>=2.4.1",
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pytest-playwright>=0.10.0",
+    "ruff>=0.17.6",
+    "types-pyyaml>=6.0.12.20261122",
+]

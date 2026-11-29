@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#101418;color:#F2F4F5;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden">
+  <div style="flex:1;padding:36px 20px 0;display:flex;flex-direction:column;gap:20px;overflow:hidden">
+    <div>
+      <div style="font-size:14px;color:#A3AEB8">Sunday afternoon</div>
+      <h1 style="margin:4px 0 0;font-family:'Space Grotesk',sans-serif;font-size:30px;font-weight:700;line-height:1.1">Ready to climb?</h1>
+    </div>
+    <button style="height:76px;border:0;border-radius:18px;background:#FF6B2C;color:#101418;display:flex;align-items:center;gap:14px;padding:0 20px;text-align:left;cursor:pointer">
+      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#101418" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>
+      <span style="display:flex;flex-direction:column;gap:2px"><span style="font-size:18px;font-weight:600">Analyse a problem</span><span style="font-size:13px">Upload a video of an attempt</span></span>
+    </button>
+    <div style="background:#1A2026;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-weight:600;font-size:16px">Current plan</span><span style="font-size:13px;color:#A3AEB8">Week 2 of 3</span></div>
+      <div style="font-size:14px;color:#A3AEB8">Focus: body tension, hip mobility</div>
+      <div style="height:8px;border-radius:4px;background:#2B343C"><div style="width:62%;height:8px;border-radius:4px;background:#FF6B2C"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:14px"><span>Next: Stability + hips, 30 min</span><span style="color:#A3AEB8">Thu</span></div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div style="font-weight:600;font-size:16px">Recent analyses</div>
+      <div style="background:#1A2026;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:7px;background:#3DDC84"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">Green, gym wall B</span><span style="font-size:13px;color:#A3AEB8">3 tips, 2 days ago</span></span><span style="font-size:13px;color:#A3AEB8">Attempt 3</span></div>
+      <div style="background:#1A2026;border-radius:14px;padding:14px;display:flex;align-items:center;gap:12px"><span style="width:14px;height:14px;border-radius:7px;background:#4DA3FF"></span><span style="flex:1;display:flex;flex-direction:column;gap:2px"><span style="font-size:15px;font-weight:500">Blue, home wall</span><span style="font-size:13px;color:#A3AEB8">4 tips, 5 days ago</span></span><span style="font-size:13px;color:#A3AEB8">Attempt 1</span></div>
+    </div>
+  </div>
+  <div style="height:84px;border-top:1px solid #2B343C;background:#14191E;display:flex;justify-content:space-around;align-items:center;padding-bottom:12px;box-sizing:border-box">
+    <button style="background:none;border:0;color:#FF6B2C;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;min-width:64px;min-height:44px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8v10H3z"/></svg>Home</button>
+    <button style="background:none;border:0;color:#A3AEB8;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;min-width:64px;min-height:44px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="14" height="12" rx="2"/><path d="M16 10l6-3v10l-6-3z"/></svg>Analyse</button>
+    <button style="background:none;border:0;color:#A3AEB8;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;min-width:64px;min-height:44px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>Plan</button>
+    <button style="background:none;border:0;color:#A3AEB8;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:12px;min-width:64px;min-height:44px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-5M12 16V6M18 16v-8"/></svg>Progress</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

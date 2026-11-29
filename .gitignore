@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Local config and secrets
+.env
+
+# Research binaries: large and/or not ours to redistribute; see sys_eng/research/sources.md
+sys_eng/research/*.pdf
+sys_eng/research/ircra_test_videos/
+
+# Runtime data: logs, database, uploaded photos and videos (may show people; never commit)
+logs/
+data/
+*.db
