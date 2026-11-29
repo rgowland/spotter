@@ -1,6 +1,6 @@
 # Package Structure: Prototype
 
-Status: **Proposed baseline, for team review** · Scope: proof-of-principle prototype ([ADR 001](../decisions/001-local-server-web-ui-for-prototype.md), [ADR 002](../decisions/002-accounts-and-phased-security.md))
+Status: **Baseline (agreed at the stage 0 kickoff, 29 Nov 2026)** · Scope: proof-of-principle prototype ([ADR 001](../decisions/001-local-server-web-ui-for-prototype.md), [ADR 002](../decisions/002-accounts-and-phased-security.md))
 
 This is the planned folder and module structure. Once agreed it becomes the baseline: adding, removing or moving a module afterwards is a design change to raise with the team first ([Developer's Guide §1](../developers_guide.md#11-design-first-then-code)). Function IDs (`F…`) refer to the [functional breakdown](../architecture/functional_breakdown.md).
 
@@ -15,6 +15,7 @@ spotter/
 │
 ├── app/                             The application
 │   ├── __init__.py
+│   ├── __main__.py                  `python -m app`: runs uvicorn on HOST/PORT from settings
 │   ├── main.py                      App factory: create_app(), mounts routes, static files, middleware
 │   ├── config.py                    Settings (pydantic-settings, read from .env)
 │   ├── logging_config.py            Logging setup (console + rotating file in logs/)
@@ -31,15 +32,17 @@ spotter/
 │   │   ├── analyses.py              Start analysis, status, tips, tip rating       F4, F5
 │   │   ├── plans.py                 Build and view plan                            F6
 │   │   ├── training_log.py          Mark sessions done, progress                   F7
+│   │   ├── health.py                Health check: app up, database reachable (stage 0)
 │   │   └── pages.py                 Home and static pages (e.g. filming guidance)  F3.1
 │   │
 │   ├── services/                    Business logic and orchestration
 │   │   ├── accounts.py              Accounts, password hashing, deletion cascade   F1, F8.3
+│   │   ├── health.py                App and database health check (stage 0)
 │   │   ├── walls.py                 Wall and hold-map management                   F2.3–F2.5
 │   │   ├── attempts.py              Video intake: transcode, quality check         F3
 │   │   ├── analysis.py              Runs the analysis pipeline as a background job F4.1–F4.7
 │   │   ├── feedback.py              Rank, filter, compose tips (LLM wording, template fallback)  F5
-│   │   ├── beta.py                  Add beta videos, run their analysis, compare with the user's attempt  F3.6, F4.8, F5.6 (P1)
+│   │   ├── beta.py                  Add beta videos, run their analysis, compare with the user's attempt  F3.6, F4.8, F5.6 (R2)
 │   │   ├── injury_intake.py         Free-text injuries → structured constraints (local LLM, user confirms)  F1.4
 │   │   ├── planning.py              Faults + muscle demand → focuses → session slots  F6.1–F6.5
 │   │   ├── workout_generator.py     Random workout from current focuses at time of use  F6.6 (P1)
@@ -48,10 +51,10 @@ spotter/
 │   ├── vision/                      Computer vision and movement analysis (pure functions where possible)
 │   │   ├── video.py                 ffmpeg transcode, frame reading, quality checks  F3.3
 │   │   ├── holds.py                 Colour-based hold detection                    F2.2
-│   │   ├── wall_grid.py             Bolt-hole detection, per-panel lattice fitting, grid IDs  F2.6–F2.8 (P1)
+│   │   ├── wall_grid.py             Bolt-hole detection, per-panel lattice fitting, grid IDs  F2.6–F2.8 (R2)
 │   │   ├── segmentation_sam.py      SAM implementation of Segmenter: tap → hold outline     F2.3, F2.9 (optional)
-│   │   ├── hold_inference.py        Holds from limb stops (outdoor / no hold map)          F2.10 (P1)
-│   │   ├── stabilise.py             Align hand-held frames to the rock or wall              F3.5 (P1)
+│   │   ├── hold_inference.py        Holds from limb stops (outdoor / no hold map)          F2.10 (R2)
+│   │   ├── stabilise.py             Align hand-held frames to the rock or wall              F3.5 (R2)
 │   │   ├── registration.py          Map wall-photo holds into video frames         F3.4
 │   │   ├── pose_mediapipe.py        MediaPipe implementation of PoseEstimator      F4.1
 │   │   ├── smoothing.py             Keypoint smoothing (SciPy)
@@ -59,11 +62,11 @@ spotter/
 │   │   ├── moves.py                 Segment attempt into moves                     F4.3
 │   │   ├── metrics.py               Per-move metrics                               F4.4
 │   │   ├── faults.py                Fault rules and confidence                     F4.5, F4.6
-│   │   ├── muscle_demand.py         Inverse statics: joint torques → muscle groups per pose  F4.7 (P1)
+│   │   ├── muscle_demand.py         Inverse statics: joint torques → muscle groups per pose  F4.7 (R2)
 │   │   ├── body_segments.py         Segment masses and centres of mass (de Leva 1996)        F1.10, F4.7
 │   │   ├── body_model.py            Shared skeleton scaled to the climber: joint limits, reach envelope, statics  F4.1 checks, F4.4 reach, F4.7, F5.6
-│   │   ├── beta_compare.py          Match moves by holds; body-relative differences; does the beta suit this climber  F5.6 (P1)
-│   │   ├── body_proportions.py      Segment lengths and ape index from a calibration photo + height  F1.10 (P1)
+│   │   ├── beta_compare.py          Match moves by holds; body-relative differences; does the beta suit this climber  F5.6 (R2)
+│   │   ├── body_proportions.py      Segment lengths and ape index from a calibration photo + height  F1.10 (photo: R2)
 │   │   ├── scale.py                 Pixels-per-metre and wall angle from references; source + confidence  F2.11, F2.12
 │   │   └── overlay.py               Debug drawing: skeleton and holds on frames
 │   │
@@ -88,11 +91,12 @@ spotter/
 │   │
 │   ├── schemas/                     Pydantic models crossing layers and API boundaries
 │   │   ├── account.py, wall.py, attempt.py, analysis.py, plan.py
+│   │   ├── health.py                Health check response (stage 0)
 │   │   └── pose.py                  Keypoints, frames, contact timeline, moves
 │   │
 │   ├── content/                     Authored content, validated on load
 │   │   ├── exercises/*.yaml         Exercise library: focus, muscle groups, category, equipment, contraindications  F9.1
-│   │   ├── muscle_groups.yaml       Joint actions → muscle groups mapping          F4.7 (P1)
+│   │   ├── muscle_groups.yaml       Joint actions → muscle groups mapping          F4.7 (R2)
 │   │   └── tips.yaml                Tip text per fault type                        F5.3
 │   │
 │   ├── templates/                   Jinja2 pages and HTMX partials
@@ -103,10 +107,10 @@ spotter/
 │   └── static/
 │       ├── css/app.css
 │       ├── js/hold_editor.js        Tap to add/remove holds, mark start and top
-│       ├── js/grid_editor.js        Show grid overlay; add, remove, move or rename positions (P1)
+│       ├── js/grid_editor.js        Show grid overlay; add, remove, move or rename positions (R2)
 │       ├── js/scale_tool.js         Draw a reference line and enter its length; enter wall angle
 │       ├── js/video_tips.js         Jump the video to a tip's timestamp
-│       ├── js/video_sync.js         Play the user's attempt and a beta video side by side, synced by move (P1)
+│       ├── js/video_sync.js         Play the user's attempt and a beta video side by side, synced by move (R2)
 │       └── vendor/htmx.min.js       Vendored, pinned version
 │
 ├── tests/                           Mirrors app/
@@ -182,7 +186,7 @@ Defined in `app/interfaces.py`, each with a contract test in `tests/contracts/`.
 | `HoldDetector` | `vision/holds.py` | Colour segmentation now; a trained detector later if needed |
 | `LanguageModel` | `llm/ollama_model.py`, `llm/anthropic_model.py`, `llm/openai_model.py` (+ a fake in tests) | Provider-neutral; structured outputs; deterministic fallback when absent ([ADR 003](../decisions/003-llm-and-learned-model-use.md)) |
 | `Segmenter` *(optional)* | `vision/segmentation_sam.py` | Keeps the heavy SAM/PyTorch dependency optional and swappable |
-| `GridFitter` *(P1)* | `vision/wall_grid.py` | Lattice fitting now; other methods (or imported system-board layouts) can plug in later |
+| `GridFitter` *(R2)* | `vision/wall_grid.py` | Lattice fitting now; other methods (or imported system-board layouts) can plug in later |
 
 ### The decryption window
 
@@ -203,9 +207,11 @@ Rules that keep this seam intact from day one:
 - Plaintext media never goes into logs, caches, exceptions or notebooks committed to git.
 - Every `MediaStore` and `Repository` method takes the owner's ID, and integration tests check that a different user is refused.
 
+Modules marked *(R2)* belong to requirements deferred to release 2. They are kept in the plan so the structure accounts for them, but aren't built for the MVP.
+
 ## 4. Open points
 
-1. `vision/` vs `services/`: the strategy's layer table has no separate analysis package. This plan adds `vision/` (and `storage/`) to keep computer-vision code free of HTTP and database concerns. Agree before baselining.
+1. ~~`vision/` vs `services/`~~ **Resolved at the stage 0 kickoff:** the `vision/` and `storage/` packages are part of the baseline.
 2. Background job handling: FastAPI `BackgroundTasks` for the prototype ([tech stack](../architecture/tech_stack.md)); revisit if analyses need to survive a server restart.
 3. Release 2 additions (guided workouts, IRCRA tests and spot tests) will need new modules, e.g. `services/workout_runner.py`, `services/testing.py`, `content/tests/ircra.yaml`, and timer UI in `static/js/`. They aren't part of this baseline.
 4. Release 3 move feasibility checks will add `vision/feasibility.py` (IK + balance on top of `body_model.py`), possibly backed by MuJoCo/mink; not part of this baseline.

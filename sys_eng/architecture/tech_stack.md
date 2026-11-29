@@ -97,8 +97,12 @@ A library choice for release 3 needs an ADR. None of these are installed yet.
 | Evaluation set | **Labelled test videos + an evaluation script** (ground-truth holds, moves and faults in JSON) | The prototype gate is "tips judged accurate". This turns that into a repeatable measurement (detection precision/recall per fault) instead of a one-off opinion |
 | Logging setup | `logging.config.dictConfig` from settings: console plus rotating file in a `logs/` folder, one logger per module (`logging.getLogger(__name__)`) | Gives `scripts/log_check.sh` (project strategy) a file to scan; log analysis stages with video ID and timings |
 
+## Decisions taken at the stage 0 kickoff
+
+1. **Frontend approach:** server-rendered Jinja2 + HTMX, small plain-JS modules ([ADR 004](../decisions/004-server-rendered-frontend-htmx.md)).
+2. **Pose model:** MediaPipe behind a `PoseEstimator` interface, to be confirmed in stage 4 ([ADR 005](../decisions/005-pose-estimation-mediapipe.md)).
+3. **Hold detection method:** OpenCV colour segmentation with manual correction ([ADR 006](../decisions/006-hold-detection-colour-segmentation.md)).
+
 ## Decisions needed
 
-1. **Frontend approach:** server-rendered Jinja2 + HTMX vs a JavaScript framework.
-2. **Pose model:** MediaPipe vs RTMPose vs YOLO-pose, judged on accuracy on climbing videos, CPU speed and licence.
-3. **Hold detection method:** classical colour segmentation (OpenCV) vs a trained hold detector. Start with colour segmentation; the manual correction step (WALL-2) covers mistakes.
+Later decisions are listed in the [implementation plan](../implementation_plan.md) (stages 9, 10, release 3) and the [Developer's Guide](../developers_guide.md#8-architecture-decision-records).

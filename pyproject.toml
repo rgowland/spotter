@@ -1,6 +1,6 @@
 [project]
 name = "spotter"
-version = "0.1.0"
+version = "0.0.0"
 description = "Turns bouldering attempt videos into movement tips and training plans (prototype)"
 readme = "README.md"
 requires-python = ">=3.12"
@@ -21,7 +21,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
-    "httpx>=0.29.0",
+    "httpx2>=2.16.2",
     "jupyter>=1.1.1",
     "mypy>=2.4.1",
     "pre-commit>=4.7.0",
@@ -31,3 +31,35 @@ dev = [
     "ruff>=0.17.6",
     "types-pyyaml>=6.0.12.20261122",
 ]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["notebooks", "*.md"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[[tool.mypy.overrides]]
+module = ["cv2", "cv2.*", "mediapipe", "mediapipe.*", "av", "av.*", "scipy", "scipy.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration", "tests/smoke"]
+pythonpath = ["."]
+addopts = "--strict-markers"
+markers = [
+    "req(id): test that directly verifies a PRD requirement, e.g. @pytest.mark.req('REQ-WALL-001')",
+]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true

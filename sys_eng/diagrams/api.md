@@ -1,0 +1,52 @@
+# API Flow
+
+Status: **Draft** · Routes are baselined at the kickoff of the stage that adds them
+
+Server-rendered pages with HTMX partials ([ADR 004](../decisions/004-server-rendered-frontend-htmx.md)). All routes except health, home, sign-up and log-in require a logged-in user (from stage 1), and every route acting on user data is owner-scoped.
+
+## Routes
+
+| Method | Path | Returns | Purpose | Stage |
+|---|---|---|---|---|
+| GET | `/health` | JSON | App and database status; 503 if a dependency is down | 0 ✅ |
+| GET | `/` | Page | Home: start an analysis, current plan, recent analyses | 0 ✅ (placeholder) |
+| GET, POST | `/signup`, `/login` | Page | Create an account, log in | 1 |
+| POST | `/logout` | Redirect | Log out | 1 |
+| GET, POST | `/account` | Page | Profile, equipment, injuries, body measurements | 1 |
+| POST | `/account/delete` | Redirect | Delete account and all data | 1 |
+| GET, POST | `/walls`, `/walls/{id}` | Page | Upload a wall photo; view a wall | 2 |
+| POST | `/walls/{id}/detect` | Partial | Detect holds of a colour | 2 |
+| POST | `/walls/{id}/holds` | Partial | Add, remove or retag holds; start and top | 2 |
+| POST | `/walls/{id}/scale` | Partial | Reference line and wall angle | 2 |
+| GET, POST | `/problems/{id}/attempts` | Page | Upload an attempt video | 3 |
+| GET | `/attempts/{id}` | Page | Video with holds overlaid; quality result | 3 |
+| POST | `/attempts/{id}/delete` | Redirect | Delete a video and its derived data | 3 |
+| GET | `/analyses/{id}/status` | Partial | Analysis progress (polled by HTMX) | 3 |
+| GET | `/analyses/{id}` | Page | Skeleton, moves, tips with timestamps | 4–5 |
+| POST | `/tips/{id}/rating` | Partial | Rate a tip | 5 |
+| GET, POST | `/plans`, `/plans/{id}` | Page | Build and view a plan | 6 |
+| POST | `/sessions/{id}/done` | Partial | Log a session | 6 |
+| GET | `/guide/filming` | Page | How to film an attempt | 3 |
+
+## Typical flow
+
+```mermaid
+sequenceDiagram
+    actor U as Climber (browser)
+    participant R as routes
+    participant S as services
+    participant J as background job
+    U->>R: POST /problems/{id}/attempts (video)
+    R->>S: attempts.add(owner, problem, upload)
+    S-->>R: attempt (quality pending)
+    R-->>U: attempt page
+    S->>J: start analysis
+    loop every few seconds
+        U->>R: GET /analyses/{id}/status (HTMX)
+        R->>S: analysis.status(owner, id)
+        R-->>U: progress partial
+    end
+    J-->>S: tips stored
+    U->>R: GET /analyses/{id}
+    R-->>U: tips page with video seek
+```

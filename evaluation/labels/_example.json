@@ -1,0 +1,26 @@
+{
+  "video_file": "examples/green-wall-b-attempt-1.mp4",
+  "wall_type": "gym",
+  "consent": {
+    "climber_pseudonym": "climber-001",
+    "consented": true,
+    "consent_date": "2026-11-29",
+    "scope": ["spotter development", "evaluation"]
+  },
+  "climber_height_cm": 175,
+  "holds": [
+    {"id": "h1", "x": 0.30, "y": 0.90, "role": "start"},
+    {"id": "h2", "x": 0.55, "y": 0.70},
+    {"id": "h3", "x": 0.45, "y": 0.10, "role": "top"}
+  ],
+  "contacts": [
+    {"limb": "left_hand", "hold_id": "h1", "start_s": 0.0, "end_s": 2.4},
+    {"limb": "right_hand", "hold_id": "h2", "start_s": 2.1, "end_s": 5.0}
+  ],
+  "moves": [
+    {"index": 0, "limb": "right_hand", "to_hold_id": "h2", "start_s": 1.6, "end_s": 2.1}
+  ],
+  "faults": [
+    {"type": "hips_away_from_wall", "start_s": 1.5, "end_s": 2.2, "note": "Example only"}
+  ]
+}

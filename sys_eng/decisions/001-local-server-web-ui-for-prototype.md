@@ -22,6 +22,6 @@ Alternatives considered:
 
 ## Consequences
 - **Easier:** fast iteration on detection and analysis in Python; heavy models and GPU use are available; videos never leave the machine, so the privacy requirements are met trivially for the prototype.
-- **Harder / deferred:** guided in-camera filming (VID-1's filming frame) isn't possible in a browser upload, so filming guidance becomes written instructions plus a server-side quality check. Mobile UX, accessibility on phones and analysis speed on phones remain untested.
+- **Harder / deferred:** guided in-camera filming (REQ-VID-001's filming frame) isn't possible in a browser upload, so filming guidance becomes written instructions plus a server-side quality check. Mobile UX, accessibility on phones and analysis speed on phones remain untested.
 - **Risk:** analysis designed around desktop compute may be too heavy for phones later. Keep the analysis behind clear interfaces so where it runs can be revisited for the MVP with a new ADR, which would supersede this one.
 - Accounts, consent-to-upload and remote deletion (F1.1, F8.2) are not built in the prototype.

@@ -38,7 +38,8 @@ Rules that follow from this:
 | Document | Holds | Update when |
 |---|---|---|
 | [PRD.md](PRD.md) | Requirements with IDs, priorities, non-functional requirements, risks, open questions | Scope changes or a requirement is clarified, **before** building it |
-| [architecture/functional_breakdown.md](architecture/functional_breakdown.md) | Functions (`F<n>.<m>`), features (`FT-<n>`), traceability, prototype allocation, open issues | A requirement or function is added or changed |
+| [architecture/functional_breakdown.md](architecture/functional_breakdown.md) | Functions (`F<n>.<m>`), features (`FT-<n>`), traceability, prototype allocation | A requirement or function is added or changed |
+| [risks_and_issues.md](risks_and_issues.md) | Risks (`R-nn`) with mitigations, issues (`I-nn`) with the stage they're needed by | A risk or issue is found, changes or is resolved; reviewed at every stage kickoff and close |
 | [architecture/tech_stack.md](architecture/tech_stack.md) | Decided and proposed tools and libraries | A dependency is proposed, decided or removed |
 | [diagrams/](diagrams/) | Baselined structure, interfaces, database, pipeline and API diagrams | Planned *before* a structural change (section 7) |
 | [decisions/](decisions/) | ADRs | Before coding a significant decision (section 8) |
@@ -58,7 +59,7 @@ spotter/
 ├── README.md                 Installation, setup, quick reference
 ├── pyproject.toml, uv.lock   Dependencies (managed only with uv)
 ├── .env.example              Settings template (copy to .env, never commit .env)
-├── app/                      Application code (from stage 0)
+├── app/                      Application code
 │   ├── routes/               HTTP handling only
 │   ├── services/             Business logic and orchestration
 │   ├── vision/               Computer vision, movement analysis, body model
@@ -81,10 +82,11 @@ spotter/
     ├── PRD.md
     ├── developers_guide.md   This guide
     ├── implementation_plan.md
+    ├── risks_and_issues.md   Risk and issue register
     ├── architecture/         Functional breakdown, tech stack
-    ├── diagrams/             Baselined Mermaid diagrams (structure.md so far)
+    ├── diagrams/             Mermaid diagrams: structure (baseline), interfaces, database, pipeline, api (drafts)
     ├── decisions/            ADRs
-    ├── todo.md, archive/     Current stage tasks, completed stages (from stage 0)
+    ├── todo.md, archive/     Current stage tasks, completed stages
     ├── research/             Papers, research report, reference videos
     └── resources/            Design mockup snapshot and other references
 ```
@@ -111,12 +113,14 @@ Keep branches short-lived and focused on one requirement or task. Rebase on or m
 ### Commits
 
 - One logical change per commit. Don't mix refactors with behaviour changes.
-- Message: a short imperative summary line (≤ 72 characters), a blank line, then *why* if it isn't obvious. Reference requirement IDs where relevant, e.g. `Add colour-based hold detection (WALL-1)`.
+- Message: a short imperative summary line (≤ 72 characters), a blank line, then *why* if it isn't obvious. Reference requirement IDs where relevant, e.g. `Add colour-based hold detection (REQ-WALL-001)`.
 - Commit `pyproject.toml` and `uv.lock` together.
 
-### Pull requests *(to agree: hosting and review rules)*
+### Pull requests *(to agree: review rules once there is more than one developer)*
 
-- Open a pull request into `main` for every branch.
+The repository is hosted on GitHub at [rgowland/spotter](https://github.com/rgowland/spotter).
+
+- Push your branch and open a pull request into `main` for every branch (from GitHub, or the VS Code GitHub extension).
 - At least **one review from another developer** before merging.
 - The PR description says what changed, which requirement IDs and stage it belongs to, how it was tested, evaluation results if analysis changed, and any change to a baseline, ADR or the user manual.
 - The author merges after approval and a green quality gate. Delete the branch after merging.
@@ -132,7 +136,7 @@ Keep branches short-lived and focused on one requirement or task. Rebase on or m
 
 ## 4. Requirements and traceability
 
-- Requirements live in [PRD.md](PRD.md), each with a unique ID (e.g. `WALL-1`). The strategy's target format is `REQ-<AREA>-<NNN>` (e.g. `REQ-WALL-001`) *(to agree in stage 0: migrate before the first acceptance tests)*.
+- Requirements live in [PRD.md](PRD.md), each with a unique ID in the format `REQ-<AREA>-<NNN>` (e.g. `REQ-WALL-001`). IDs are never reused or renumbered; a deferred requirement keeps its ID with priority `R2`.
 - The chain is: **requirement → function (`F2.2`) → feature (`FT-2`) → stage → tests**. The [functional breakdown](architecture/functional_breakdown.md) holds the first three; the [implementation plan](implementation_plan.md) assigns them to stages.
 - Tag each test that directly verifies a requirement:
 
@@ -154,7 +158,7 @@ Keep branches short-lived and focused on one requirement or task. Rebase on or m
 | Tool | Command | Rule |
 |---|---|---|
 | Ruff | `uv run ruff check .` · `uv run ruff format .` | Line length 100; rule sets `E, F, I, UP, B, SIM` |
-| mypy | `uv run mypy app/` | Strict mode with the Pydantic plugin |
+| mypy | `uv run mypy app/ evaluation/ tests/` | Strict mode with the Pydantic plugin |
 | pytest-cov | `uv run pytest --cov=app --cov-fail-under=90` | 90% line coverage minimum |
 | pre-commit | `uv run pre-commit install` (once) | Runs Ruff and mypy before each commit (config added in stage 0) |
 
@@ -248,7 +252,7 @@ The default `uv run pytest` runs unit, integration and smoke; contract and e2e a
 
 ### Analysis accuracy
 
-Unit tests show the code does what it's written to do. They don't show the analysis is *right*. Accuracy is measured separately against a **labelled evaluation set** in `evaluation/`: consented reference videos with ground-truth holds, moves, contacts and faults, scored by `evaluation/evaluate.py` (precision and recall per fault type, hold-detection and scale error). Report the evaluation results in any PR that changes detection or analysis logic, and at every stage close that touches analysis. *(To agree: where the evaluation videos are stored and shared, since they can't go in git.)*
+Unit tests show the code does what it's written to do. They don't show the analysis is *right*. Accuracy is measured separately against a **labelled evaluation set** in `evaluation/`: consented reference videos with ground-truth holds, moves, contacts and faults, scored by `evaluation/evaluate.py` (precision and recall per fault type, hold-detection and scale error). Report the evaluation results in any PR that changes detection or analysis logic, and at every stage close that touches analysis. Evaluation videos are stored **outside the repository**, in the folder set by `EVAL_DATA_DIR` in `.env`, and shared privately between developers; only the label files (JSON, in `evaluation/labels/`) are in git. Record each video's consent in its label file.
 
 ---
 
@@ -259,10 +263,10 @@ Baselined diagrams live in `sys_eng/diagrams/` as Mermaid inside Markdown so the
 | Diagram | File | Baseline when… |
 |---|---|---|
 | Package structure | [diagrams/structure.md](diagrams/structure.md) | A new module, file or interface is planned |
-| Interface map | `diagrams/interfaces.md` *(stage 0)* | A Protocol, service or layer dependency is planned |
-| Database schema | `diagrams/database.md` *(stage 0)* | Tables, fields or relationships are planned |
-| Pipeline flow | `diagrams/pipeline.md` *(stage 0, baselined in stage 4)* | An analysis stage is added, removed or reordered |
-| API flow | `diagrams/api.md` *(stage 0)* | New endpoints or integration points are planned |
+| Interface map | [diagrams/interfaces.md](diagrams/interfaces.md) *(draft)* | A Protocol, service or layer dependency is planned |
+| Database schema | [diagrams/database.md](diagrams/database.md) *(draft)* | Tables, fields or relationships are planned |
+| Pipeline flow | [diagrams/pipeline.md](diagrams/pipeline.md) *(draft, baselined in stage 4)* | An analysis stage is added, removed or reordered |
+| API flow | [diagrams/api.md](diagrams/api.md) *(draft)* | New endpoints or integration points are planned |
 
 Higher-level design documents (functional breakdown, tech stack) are in `sys_eng/architecture/`.
 
@@ -296,8 +300,11 @@ What becomes easier, harder or riskier as a result?
 - [001 — Local server with a web interface for the prototype](decisions/001-local-server-web-ui-for-prototype.md)
 - [002 — Account management from the start, security added in phases](decisions/002-accounts-and-phased-security.md) (amends 001)
 - [003 — Where to use LLMs and other learned models](decisions/003-llm-and-learned-model-use.md)
+- [004 — Server-rendered web interface with Jinja2 and HTMX](decisions/004-server-rendered-frontend-htmx.md)
+- [005 — MediaPipe for pose estimation, behind a PoseEstimator interface](decisions/005-pose-estimation-mediapipe.md)
+- [006 — Colour segmentation for hold detection, with manual correction](decisions/006-hold-detection-colour-segmentation.md)
 
-**Still needed:** frontend approach, pose model and hold detection method (stage 0); later, where processing runs for the MVP, key management, mobile framework and an IK/physics library. See the [tech stack](architecture/tech_stack.md#decisions-needed) and the [implementation plan](implementation_plan.md).
+**Still needed:** where processing runs for the MVP, key management, mobile framework and an IK/physics library. See the [tech stack](architecture/tech_stack.md#decisions-needed) and the [implementation plan](implementation_plan.md).
 
 ---
 
@@ -310,13 +317,13 @@ The [implementation plan](implementation_plan.md) splits the work into **stages*
 - `sys_eng/todo.md` holds the **current stage's** tasks and a **backlog**. Take a task by putting your name on it, so two people don't pick up the same one.
 - Every stage runs the same steps:
 
-  1. **Kickoff:** confirm the stage's requirements have IDs; write **failing** acceptance tests tagged with their IDs; baseline the diagrams the stage touches; write the stage's ADRs; put the tasks in `todo.md`; agree all of this as a team.
+  1. **Kickoff:** confirm the stage's requirements have IDs; resolve the [issues](risks_and_issues.md#issues) needed by this stage and review its [risks](risks_and_issues.md#risks); write **failing** acceptance tests tagged with their IDs; baseline the diagrams the stage touches; write the stage's ADRs; put the tasks in `todo.md`; agree all of this as a team.
   2. **Build** bottom-up through the layers, one branch and pull request per task.
   3. **Quality gate** (section 10).
   4. **Evaluate** against the evaluation set, if the stage touches detection or analysis.
   5. **Update the user manual** ([docs/user_manual.md](../docs/user_manual.md)): new features in user terms, the "what you can do now" summary, the stage's **Try it** scenarios, and any prototype limitations.
   6. **Demo** the Try it scenarios to the team on a fresh database.
-  7. **Close:** check requirement test coverage; update the PRD and README if anything changed; archive the stage.
+  7. **Close:** check requirement test coverage; update the PRD and README if anything changed; update the [risks and issues register](risks_and_issues.md) (close resolved items with their resolution, add new ones); archive the stage.
 
 - **Archiving:** copy the stage section to `sys_eng/archive/vX.Y.md` (including deferred items), add a row to `sys_eng/archive/README.md`, remove it from `todo.md`, move deferred items to the backlog marked `(deferred from vX.Y)`, and review the whole backlog: promote, remove or keep each item.
 - A stage with a **gate** (prototype gate after stage 5, beta gate after stage 8) doesn't move on until the gate is met.
@@ -336,7 +343,7 @@ The [implementation plan](implementation_plan.md) splits the work into **stages*
 4. Stop any processes you started (dev server, background jobs).
 5. Update `todo.md` (close done tasks, add new ones), the PRD if a requirement was clarified, the user manual and README if user-facing behaviour or setup changed.
 6. Commit with a specific message and push your branch.
-7. Note anything that needs a team decision before the next session.
+7. Note anything that needs a team decision before the next session, and add new risks or issues to the [register](risks_and_issues.md).
 
 ### 9.3 Each task
 
@@ -357,7 +364,7 @@ A task is done when **all** of these hold:
 - [ ] The quality gate passes, in order:
   ```bash
   uv run ruff check . && uv run ruff format --check .
-  uv run mypy app/
+  uv run mypy app/ evaluation/ tests/
   uv run pytest --cov=app --cov-fail-under=90
   ```
 - [ ] Contract tests pass if a Protocol or its implementation changed; e2e tests pass if the UI changed.

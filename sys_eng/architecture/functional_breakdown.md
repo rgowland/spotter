@@ -115,7 +115,7 @@ flowchart TD
     P -->|segment lengths and masses| A
     V[F3 Capture the attempt] -->|video + wall registration| A[F4 Analyse movement]
     A -->|faults + metrics + confidence + timestamps| FB[F5 Produce feedback]
-    FB -->|3-5 ranked tips| U((Climber))
+    FB -->|up to 5 ranked tips| U((Climber))
     FB -->|confirmed faults| PL[F6 Generate training plan]
     A -->|muscle groups needed per pose, F4.7| PL
     P --> PL
@@ -142,7 +142,7 @@ flowchart TD
 | F1.7 | Delete account and data | Confirmed delete request | Account and every record and file it owns removed (uses F8.3) |
 | F1.8 | Reset password *(P1)* | Reset request | New password set after verification |
 | F1.9 | Record body measurements | Height (required); weight and arm span (optional) | Body measurements on the profile |
-| F1.10 | Estimate body proportions *(P1)* | Calibration photo (standing, arms out), height; or height alone | Segment lengths, ape index, and segment masses and centres of mass (de Leva 1996 ratios scaled by height and weight). Without a photo: standard proportions scaled by height |
+| F1.10 | Estimate body proportions *(height-based: MVP; photo: R2)* | Calibration photo (standing, arms out), height; or height alone | Segment lengths, ape index, and segment masses and centres of mass (de Leva 1996 ratios scaled by height and weight). Without a photo: standard proportions scaled by height |
 | F1.11 | Correct body proportions | Estimated proportions, user edits (e.g. measured arm span) | Confirmed proportions; user-entered values override estimates |
 
 **Why proportions matter:** the same move is a different problem for climbers with different reach. Proportions are used to:
@@ -162,11 +162,11 @@ The calibration photo is personal data. It's processed locally and deleted once 
 | F2.3 | Edit holds manually | Candidate holds, user taps | Corrected hold set; correction count (success metric) |
 | F2.4 | Mark start and top | Corrected hold set, user taps | Hold map with start and top holds |
 | F2.5 | Save and reuse wall *(P1)* | Hold map, home wall | Saved wall, selectable in later analyses |
-| F2.6 | Detect potential hold positions *(P1)* | Wall image(s) | Candidate bolt-hole positions, empty or occupied; for a hold covering its bolt, the position under the hold |
-| F2.7 | Fit reference grid *(P1)* | Candidate positions | One lattice per wall panel, fitted through the positions, including ones missed by detection |
-| F2.8 | Assign and edit grid IDs *(P1)* | Fitted grid, user edits | Battleship-style ID for every position (e.g. `D7`, or `2-D7` on panel 2); each detected hold linked to the ID of the position it's bolted to |
+| F2.6 | Detect potential hold positions *(R2)* | Wall image(s) | Candidate bolt-hole positions, empty or occupied; for a hold covering its bolt, the position under the hold |
+| F2.7 | Fit reference grid *(R2)* | Candidate positions | One lattice per wall panel, fitted through the positions, including ones missed by detection |
+| F2.8 | Assign and edit grid IDs *(R2)* | Fitted grid, user edits | Battleship-style ID for every position (e.g. `D7`, or `2-D7` on panel 2); each detected hold linked to the ID of the position it's bolted to |
 | F2.9 | Tag holds by hand *(P1)* | Photo or video frame, user taps | Hold map without colour detection; a tap can be expanded into a hold outline by a segmentation model ([ADR 003](../decisions/003-llm-and-learned-model-use.md)) |
-| F2.10 | Infer holds from limb stops *(P1)* | Keypoints from F4.1, stabilised video | Candidate holds where a hand or foot stayed still while bearing weight, for the user to confirm or correct |
+| F2.10 | Infer holds from limb stops *(R2)* | Keypoints from F4.1, stabilised video | Candidate holds where a hand or foot stayed still while bearing weight, for the user to confirm or correct |
 | F2.11 | Estimate scale | Wall photo or video, available references (below) | Pixels-per-metre in the wall plane, with a confidence and the source used |
 | F2.12 | Estimate wall angle | Wall photo or video, wall type | Wall angle from vertical (e.g. 0° vertical, 30° overhang), with a confidence |
 | F2.13 | Correct scale and angle | Estimates, user input | Confirmed scale and angle; a user-drawn reference line of known length, or an entered angle, overrides estimates |
@@ -196,7 +196,7 @@ Outdoor videos are usually hand-held, so the video is stabilised against the roc
 - **Positions:** empty bolt holes (T-nuts) show as small dark circles in a regular pattern and can be found with blob or circle detection. Occupied positions are hidden under holds; their position is inferred from the hold and the lattice around it.
 - **Not necessarily rectangular:** any regular hole pattern, including staggered/offset rows, is a 2D lattice defined by two basis vectors that need not be at right angles. Each panel gets its own lattice, so walls with angled panels, kickers or different hole spacing are covered. A perspective correction (homography) per panel takes out the camera angle. Positions that fit no lattice (irregular drilling) get IDs by nearest-neighbour ordering, or by hand.
 - **IDs:** columns as letters and rows as numbers from a fixed corner (e.g. bottom left), with a panel prefix where there's more than one panel. Users can rename the origin, add or remove positions, and fix IDs.
-- **Why it matters:** a hold's grid ID is stable even when the photo changes, so it describes problems compactly ("start D3 + F3, top K18"). It also underpins saved home walls (WALL-3), comparing attempts (LOG-2), and the release 3 features: problem generation and hold repositioning ("move the crimp from C4 to F9"). System boards (release 2) already use grid IDs, so it gives one model for both.
+- **Why it matters:** a hold's grid ID is stable even when the photo changes, so it describes problems compactly ("start D3 + F3, top K18"). It also underpins saved home walls (REQ-WALL-003), comparing attempts (REQ-LOG-002), and the release 3 features: problem generation and hold repositioning ("move the crimp from C4 to F9"). System boards (release 2) already use grid IDs, so it gives one model for both.
 
 #### F3 Capture the attempt
 
@@ -206,10 +206,10 @@ Outdoor videos are usually hand-held, so the video is stabilised against the roc
 | F3.2 | Record or import video | Camera / gallery | Attempt video |
 | F3.3 | Check video quality | Attempt video | Pass, or a warning with the reason (climber out of frame, too dark, camera moving) |
 | F3.4 | Register video to wall | Attempt video, wall photo, hold map | Hold positions in video frame coordinates |
-| F3.5 | Stabilise hand-held video *(P1)* | Attempt video | Frames aligned to the rock or wall, so positions are comparable across the attempt (feature tracking on the background, not the climber) |
-| F3.6 | Add beta video *(P1)* | Video of another climber on the same problem; confirmation that the filmed climber agreed; their height (and optionally arm span) if known | Beta video linked to the problem, private to the uploader, location metadata stripped (F8.8) |
+| F3.5 | Stabilise hand-held video *(R2)* | Attempt video | Frames aligned to the rock or wall, so positions are comparable across the attempt (feature tracking on the background, not the climber) |
+| F3.6 | Add beta video *(R2)* | Video of another climber on the same problem; confirmation that the filmed climber agreed; their height (and optionally arm span) if known | Beta video linked to the problem, private to the uploader, location metadata stripped (F8.8) |
 
-F3.3 and F3.4 are not named in the PRD. They are derived from the pose-reliability risk (guided filming, confidence thresholds): if the video cannot be matched to the hold map, contacts and faults like late foot placement cannot be found.
+F3.3 and F3.4 trace to REQ-VID-008 and REQ-VID-009 (added at the stage 0 kickoff, I-02). They matter because if the video can't be matched to the hold map, contacts and faults like late foot placement can't be found.
 
 #### F4 Analyse movement
 
@@ -221,8 +221,8 @@ F3.3 and F3.4 are not named in the PRD. They are derived from the pose-reliabili
 | F4.4 | Compute movement metrics | Keypoints, contacts, moves, scale, wall angle, body proportions | Per-move metrics in real and body-relative units (see the fault catalogue in 1.4) |
 | F4.5 | Detect faults | Metrics | Fault instances (type, move, timestamp, severity) |
 | F4.6 | Score confidence | Keypoint confidence, video quality, metric margins | Confidence per fault instance |
-| F4.7 | Estimate muscle engagement *(P1)* | Keypoints, contacts, the climber's segment lengths and masses (F1.10), wall angle (F2.12) | Per pose/move: muscle groups that must be engaged to hold it, with relative demand (e.g. core high, shoulder girdle medium) |
-| F4.8 | Analyse beta video *(P1)* | Beta video, the beta climber's height/arm span (or estimates), hold map, scale | The beta climber's pose, contacts, moves and metrics, computed with **their** proportions (same pipeline as F4.1–F4.4). Where the problem has no hold map (e.g. outdoors), the beta's limb stops can also supply candidate holds (F2.10) |
+| F4.7 | Estimate muscle engagement *(R2)* | Keypoints, contacts, the climber's segment lengths and masses (F1.10), wall angle (F2.12) | Per pose/move: muscle groups that must be engaged to hold it, with relative demand (e.g. core high, shoulder girdle medium) |
+| F4.8 | Analyse beta video *(R2)* | Beta video, the beta climber's height/arm span (or estimates), hold map, scale | The beta climber's pose, contacts, moves and metrics, computed with **their** proportions (same pipeline as F4.1–F4.4). Where the problem has no hold map (e.g. outdoors), the beta's limb stops can also supply candidate holds (F2.10) |
 
 **F4.7 approach (to prototype):** treat each held position as a static balance problem. Use body segment masses and centres of mass (de Leva 1996 parameters, as in Low 2005) to find where the body's weight acts relative to the contact points. From that, estimate the torque each joint must resist (inverse statics), then map joints to muscle groups (e.g. shoulder flexion/adduction to lats and shoulder girdle, trunk to core, hip to glutes and adductors). Forces at the holds can't be measured from video, and with several contacts the problem has more unknowns than equations, so the output is an **estimate of relative demand, not a force measurement**. Contact-force assumptions (e.g. how weight splits between hands and feet) must be stated and tested against the evaluation set. The result adds to the plan's targets: muscle groups heavily used on the problem become strength focuses.
 
@@ -240,10 +240,10 @@ Keeping it one module means proportions, joint limits and contact handling are d
 | F5.1 | Rank faults by impact | Fault instances | Ordered faults |
 | F5.2 | Filter by confidence | Ordered faults, threshold | Faults safe to show (fewer, surer tips beat a long list) |
 | F5.3 | Compose tips | Faults, problem context | Tip text: what happened and what to do instead |
-| F5.4 | Link tips to timestamps | Tips, fault timestamps | 3 to 5 tips, each jumping to its moment in the video |
+| F5.4 | Link tips to timestamps | Tips, fault timestamps | Up to 5 tips, each jumping to its moment in the video |
 | F5.5 | Collect tip rating | User rating | Tip usefulness rating (success metric) |
-| F5.6 | Compare attempt with beta *(P1)* | The user's analysis, a beta analysis, both climbers' proportions | Differences per move: hold and foot sequence, body position (e.g. hips to wall), timing and hesitation. Each beta move labelled *likely to suit you*, *needs more reach than you have* or *you may have an easier option* |
-| F5.7 | Show beta side by side *(P1)* | Both videos, matched moves | Playback with the two videos synchronised move by move, holds highlighted |
+| F5.6 | Compare attempt with beta *(R2)* | The user's analysis, a beta analysis, both climbers' proportions | Differences per move: hold and foot sequence, body position (e.g. hips to wall), timing and hesitation. Each beta move labelled *likely to suit you*, *needs more reach than you have* or *you may have an easier option* |
+| F5.7 | Show beta side by side *(R2)* | Both videos, matched moves | Playback with the two videos synchronised move by move, holds highlighted |
 
 **Problem beta (F3.6, F4.8, F5.6, F5.7):** comparing with another climber only helps if the differences in their bodies are taken into account:
 - **Proportions for both climbers.** The user's come from their profile (F1.9–F1.11). The beta climber's come from the height and arm span the uploader enters, or are estimated from the video using the wall's scale (F2.11), with a lower confidence shown.
@@ -252,7 +252,7 @@ Keeping it one module means proportions, joint limits and contact handling are d
 - **Check whether the beta suits the user.** For each beta move, the shared body model checks whether the user's reach envelope covers the hand and foot positions used. A tall climber's long reach is flagged as *needs more reach than you have*. Where the user is taller, intermediate holds the beta needed may be skippable, so it can suggest *you may have an easier option*. Full feasibility checks (release 3) would refine this later.
 - **Feeding tips:** a beta difference can back up a tip ("the beta climber turned their hip in here"), but only for moves labelled *likely to suit you*.
 
-If fewer than 3 faults pass the confidence filter, the system shows fewer tips rather than lowering the threshold. The PRD goal of 3 to 5 tips and the accuracy requirement conflict here; see Part 5.
+If fewer than 3 faults pass the confidence filter, the system shows fewer tips (or none) and says why, rather than lowering the threshold (REQ-VID-004; I-03 resolved at the stage 0 kickoff).
 
 #### F6 Generate training plan
 
@@ -319,25 +319,32 @@ Wall-plane distance (hips) is hard to get from a single 2D video; the prototype 
 
 | Feature | User-facing description | PRD requirements | Functions | Mockup screen | Priority |
 |---|---|---|---|---|---|
-| **FT-1 Onboarding** | Set up account, wall type, equipment, injuries and height (plus optional weight and arm span) before the first analysis | ACC-1, BODY-1 | F1.1–F1.4, F1.9 | *(not in mockup)* | P0 |
-| **FT-17 Body profile** | Take a calibration photo so the app knows your proportions and reach; check and correct them | BODY-2 | F1.10, F1.11 | *(not in mockup)* | P1 |
-| **FT-18 Scale and angle** | The app estimates how big the wall is and how steep; you check it and fix it by drawing a line of known length or entering the angle | WALL-6 | F2.11–F2.13 | 2 Pick the problem *(scale step)* | P0 |
-| **FT-2 Problem picker** | Photograph the wall, tap a colour, fix the detected holds, mark start and top | WALL-1, WALL-2 | F2.1–F2.4 | 2 Pick the problem | P0 |
-| **FT-3 Saved home wall** | Save a home wall once and reuse it | WALL-3 | F2.5 | — | P1 |
-| **FT-16 Outdoor problems** | Analyse an outdoor boulder: tag the holds by hand, or let the app find them from where your hands and feet stopped, then confirm | WALL-5, VID-6 | F2.9, F2.10, F3.5, F8.8 | 2 Pick the problem *(outdoor variant)* | P1 |
-| **FT-19 Problem beta** | Add a video of a friend (or anyone who agreed) climbing the same problem; see where your attempt differs, side by side, with moves flagged when their beta needs more reach than you have | VID-7 | F3.6, F4.8, F5.6, F5.7 | 3 Video tips *(beta tab)* | P1 |
-| **FT-15 Wall reference grid** | Generate a grid of every hold position on the wall (filled or empty) with IDs like `D7`, fix it by hand, and refer to holds by ID | WALL-4 | F2.6–F2.8 | 2 Pick the problem *(grid overlay option)* | P1 |
-| **FT-4 Attempt capture** | Record or upload an attempt with a guided filming frame | VID-1 | F3.1–F3.4 | 1 Home ("Analyse a problem") | P0 |
-| **FT-5 Movement analysis** | The system finds moves and faults in the attempt (no UI of its own beyond progress) | VID-2, VID-3 | F4.1–F4.6 | — | P0 |
-| **FT-6 Video tips** | 3 to 5 ranked tips, each jumping to its moment in the video, with a usefulness rating | VID-4 | F5.1–F5.5 | 3 Video tips | P0 |
-| **FT-7 Training plan** | A 2 to 4 week plan of strength, stability and flexibility work that fits the user's equipment, with a warm-up in every session | PLAN-1 – PLAN-4 | F6.1–F6.5, F9.1–F9.2 | 4 Training plan | P0 |
-| **FT-8 Session log** | Mark sessions done and see plan progress on Home | LOG-1 | F7.1, F7.2 | 1 Home, 4 Training plan | P0 |
-| **FT-9 Attempt comparison** | See which tips have improved across attempts at the same problem | LOG-2 | F7.3 | 1 Home ("Recent analyses") | P1 |
+| **FT-1 Onboarding** | Set up account, wall type, equipment, injuries and height (plus optional weight and arm span) before the first analysis | REQ-ACC-001, REQ-BODY-001 | F1.1–F1.4, F1.9 | *(not in mockup)* | P0 |
+| **FT-18 Scale and angle** | The app estimates how big the wall is and how steep; you check it and fix it by drawing a line of known length or entering the angle | REQ-WALL-006 | F2.11–F2.13 | 2 Pick the problem *(scale step)* | P0 |
+| **FT-2 Problem picker** | Photograph the wall, tap a colour, fix the detected holds, mark start and top | REQ-WALL-001, REQ-WALL-002 | F2.1–F2.4 | 2 Pick the problem | P0 |
+| **FT-3 Saved home wall** | Save a home wall once and reuse it | REQ-WALL-003 | F2.5 | — | P1 |
+| **FT-16 Outdoor problems** | Analyse an outdoor boulder: tag the holds by hand, or let the app find them from where your hands and feet stopped, then confirm | REQ-WALL-005, REQ-VID-006 | F2.9, F2.10, F3.5, F8.8 | 2 Pick the problem *(outdoor variant)* | P1 (hand tagging); release 2 (inferred holds, REQ-VID-006) |
+| **FT-4 Attempt capture** | Record or upload an attempt with a guided filming frame | REQ-VID-001, REQ-VID-008, REQ-VID-009 | F3.1–F3.4 | 1 Home ("Analyse a problem") | P0 |
+| **FT-5 Movement analysis** | The system finds moves and faults in the attempt (no UI of its own beyond progress) | REQ-VID-002, REQ-VID-003 | F4.1–F4.6 | — | P0 |
+| **FT-6 Video tips** | Up to 5 confident, ranked tips, each jumping to its moment in the video, with a usefulness rating | REQ-VID-004 | F5.1–F5.5 | 3 Video tips | P0 |
+| **FT-7 Training plan** | A 2 to 4 week plan of strength, stability and flexibility work that fits the user's equipment, with a warm-up in every session | REQ-PLAN-001 – REQ-PLAN-004 | F6.1–F6.5, F9.1–F9.2 | 4 Training plan | P0 |
+| **FT-8 Session log** | Mark sessions done and see plan progress on Home | REQ-LOG-001 | F7.1, F7.2 | 1 Home, 4 Training plan | P0 |
+| **FT-9 Attempt comparison** | See which tips have improved across attempts at the same problem | REQ-LOG-002 | F7.3 | 1 Home ("Recent analyses") | P1 |
 | **FT-10 Privacy controls** | Videos stay on the phone unless you agree to upload; delete any video and its data | *(NFR only, no ID)* | F8.1–F8.3 | *(not in mockup)* | P0 |
-| **FT-11 Account management** | Log in and out, edit your profile, reset your password, delete your account and everything in it; your data is visible only to you | ACC-2 – ACC-5 | F1.5–F1.8, F8.4 | *(not in mockup)* | P0 (reset: P1) |
-| **FT-13 Muscle engagement estimate** | See which muscle groups each position on the problem demands; the plan strengthens them | VID-5 | F4.7, F6.1 | 3 Video tips *(could add a body map)* | P1 |
-| **FT-14 Fresh workouts** | Each workout is generated when you start it, varied but matched to your current focuses and equipment | PLAN-5 | F6.6 | 4 Training plan | P1 |
+| **FT-11 Account management** | Log in and out, edit your profile, reset your password, delete your account and everything in it; your data is visible only to you | REQ-ACC-002 – REQ-ACC-005 | F1.5–F1.8, F8.4 | *(not in mockup)* | P0 (reset: P1) |
+| **FT-14 Fresh workouts** | Each workout is generated when you start it, varied but matched to your current focuses and equipment | REQ-PLAN-005 | F6.6 | 4 Training plan | P1 |
 | **FT-12 Data security** *(final product)* | Your data is encrypted, and only decrypted briefly while your video is being analysed | Security NFR | F8.5–F8.7 | — | Before real-user data |
+
+### 2.1a Features deferred to release 2
+
+Moved out of the MVP ([register I-16](../risks_and_issues.md#issues)). Their functions stay in Part 1, marked *(R2)*.
+
+| Feature | User-facing description | PRD requirements | Functions | Mockup screen | Release |
+|---|---|---|---|---|---|
+| **FT-13 Muscle engagement estimate** | See which muscle groups each position on the problem demands; the plan strengthens them | REQ-VID-005 | F4.7, F6.1 | 3 Video tips *(could add a body map)* | Release 2 |
+| **FT-15 Wall reference grid** | Generate a grid of every hold position on the wall (filled or empty) with IDs like `D7`, fix it by hand, and refer to holds by ID | REQ-WALL-004 | F2.6–F2.8 | 2 Pick the problem *(grid overlay option)* | Release 2 |
+| **FT-17 Body profile** | Take a calibration photo so the app knows your proportions and reach; check and correct them | REQ-BODY-002 | F1.10, F1.11 | *(not in mockup)* | Release 2 |
+| **FT-19 Problem beta** | Add a video of a friend (or anyone who agreed) climbing the same problem; see where your attempt differs, side by side, with moves flagged when their beta needs more reach than you have | REQ-VID-007 | F3.6, F4.8, F5.6, F5.7 | 3 Video tips *(beta tab)* | Release 2 |
 
 ### 2.2 Later-release features (from the PRD, not broken down further)
 
@@ -378,34 +385,36 @@ flowchart LR
 
 | PRD ID | Priority | Functions | Feature |
 |---|---|---|---|
-| ACC-1 | P0 | F1.1, F1.2, F1.3, F1.4 | FT-1 |
-| ACC-2 | P0 | F1.5, F8.4 | FT-11 |
-| ACC-3 | P0 | F1.6 | FT-11 |
-| ACC-4 | P0 | F1.7, F8.3 | FT-11 |
-| ACC-5 | P1 | F1.8 | FT-11 |
-| BODY-1 | P0 | F1.9 | FT-1 |
-| BODY-2 | P1 | F1.10, F1.11 | FT-17 |
-| WALL-1 | P0 | F2.1, F2.2 | FT-2 |
-| WALL-2 | P0 | F2.3, F2.4 | FT-2 |
-| WALL-3 | P1 | F2.5 | FT-3 |
-| WALL-4 | P1 | F2.6, F2.7, F2.8 | FT-15 |
-| WALL-5 | P1 | F2.9 | FT-16 |
-| WALL-6 | P0 | F2.11, F2.12, F2.13 | FT-18 |
-| VID-1 | P0 | F3.1, F3.2 (+ derived F3.3, F3.4) | FT-4 |
-| VID-2 | P0 | F4.1, F4.2, F4.3 | FT-5 |
-| VID-3 | P0 | F4.4, F4.5, F4.6, F5.1 | FT-5 |
-| VID-4 | P0 | F5.2, F5.3, F5.4 (+ F5.5 for metrics) | FT-6 |
-| VID-5 | P1 | F4.7, F6.1 | FT-13 |
-| VID-6 | P1 | F2.10, F3.5 | FT-16 |
-| VID-7 | P1 | F3.6, F4.8, F5.6, F5.7 | FT-19 |
+| REQ-ACC-001 | P0 | F1.1, F1.2, F1.3, F1.4 | FT-1 |
+| REQ-ACC-002 | P0 | F1.5, F8.4 | FT-11 |
+| REQ-ACC-003 | P0 | F1.6 | FT-11 |
+| REQ-ACC-004 | P0 | F1.7, F8.3 | FT-11 |
+| REQ-ACC-005 | P1 | F1.8 | FT-11 |
+| REQ-BODY-001 | P0 | F1.9 | FT-1 |
+| REQ-BODY-002 | R2 | F1.10, F1.11 | FT-17 |
+| REQ-WALL-001 | P0 | F2.1, F2.2 | FT-2 |
+| REQ-WALL-002 | P0 | F2.3, F2.4 | FT-2 |
+| REQ-WALL-003 | P1 | F2.5 | FT-3 |
+| REQ-WALL-004 | R2 | F2.6, F2.7, F2.8 | FT-15 |
+| REQ-WALL-005 | P1 | F2.9 | FT-16 |
+| REQ-WALL-006 | P0 | F2.11, F2.12, F2.13 | FT-18 |
+| REQ-VID-001 | P0 | F3.1, F3.2 | FT-4 |
+| REQ-VID-008 | P0 | F3.3 | FT-4 |
+| REQ-VID-009 | P0 | F3.4 | FT-4 |
+| REQ-VID-002 | P0 | F4.1, F4.2, F4.3 | FT-5 |
+| REQ-VID-003 | P0 | F4.4, F4.5, F4.6, F5.1 | FT-5 |
+| REQ-VID-004 | P0 | F5.2, F5.3, F5.4 (+ F5.5 for metrics) | FT-6 |
+| REQ-VID-005 | R2 | F4.7, F6.1 | FT-13 |
+| REQ-VID-006 | R2 | F2.10, F3.5 | FT-16 |
+| REQ-VID-007 | R2 | F3.6, F4.8, F5.6, F5.7 | FT-19 |
 | *Privacy NFR (location)* | — | F8.8 | FT-16 |
-| PLAN-1 | P0 | F6.1, F6.4 | FT-7 |
-| PLAN-2 | P0 | F6.2, F6.4, F9.1, F9.2 | FT-7 |
-| PLAN-3 | P0 | F6.3 | FT-7 |
-| PLAN-4 | P0 | F6.5 | FT-7 |
-| PLAN-5 | P1 | F6.6 | FT-14 |
-| LOG-1 | P0 | F7.1, F7.2 | FT-8 |
-| LOG-2 | P1 | F7.3 | FT-9 |
+| REQ-PLAN-001 | P0 | F6.1, F6.4 | FT-7 |
+| REQ-PLAN-002 | P0 | F6.2, F6.4, F9.1, F9.2 | FT-7 |
+| REQ-PLAN-003 | P0 | F6.3 | FT-7 |
+| REQ-PLAN-004 | P0 | F6.5 | FT-7 |
+| REQ-PLAN-005 | P1 | F6.6 | FT-14 |
+| REQ-LOG-001 | P0 | F7.1, F7.2 | FT-8 |
+| REQ-LOG-002 | P1 | F7.3 | FT-9 |
 | *Privacy NFR* | — | F8.1, F8.2, F8.3 | FT-10 |
 | *Security NFR* | — | F8.4 (prototype); F8.5, F8.6, F8.7 (final product) | FT-11, FT-12 |
 | *Safety NFR* | — | F1.4, F6.3 | FT-1, FT-7 |
@@ -447,28 +456,28 @@ flowchart LR
 | F1.7 Delete account | Built | Server | Removes all of the user's records and files |
 | F1.8 Reset password *(P1)* | Simplified | Server | Admin resets it from the command line; no email flow |
 | F1.9 Body measurements | Built | Browser form, server stores | Part of onboarding |
-| F1.10, F1.11 Body proportions *(P1)* | Simplified | Server | Start with standard proportions scaled by height plus user correction; photo-based estimation exploratory |
+| F1.10, F1.11 Body proportions *(photo estimate: R2)* | Simplified | Server | Start with standard proportions scaled by height plus user correction; photo-based estimation exploratory |
 | F2.1 Acquire wall photo | Changed | Browser upload | Taken with the phone camera, uploaded as a file |
 | F2.2 Detect holds | Built | Server | |
 | F2.3, F2.4 Edit holds, mark start/top | Built | Browser UI, server stores | Edits are sent to the server |
 | F2.5 Save wall *(P1)* | Optional | Server | |
-| F2.6–F2.8 Reference grid *(P1)* | Exploratory | Server / notebooks | Try hole detection and lattice fitting on photos of real walls; the grid editor UI can wait |
+| F2.6–F2.8 Reference grid *(R2)* | Optional exploration | Server / notebooks | Try hole detection and lattice fitting on photos of real walls; the grid editor UI can wait |
 | F2.9 Tag holds by hand *(P1)* | Built | Browser UI (reuses the hold editor), server stores | Cheap: same editor without colour detection; segmentation-assisted outlining optional |
-| F2.10 Infer holds from limb stops *(P1)* | Exploratory | Server / notebooks | Try on outdoor and indoor test videos; indoor videos give ground truth to check against |
-| F3.5 Stabilise video *(P1)* | Exploratory | Server | Needed before F2.10 works on hand-held footage |
+| F2.10 Infer holds from limb stops *(R2)* | Optional exploration | Server / notebooks | Try on outdoor and indoor test videos; indoor videos give ground truth to check against |
+| F3.5 Stabilise video *(R2)* | Optional exploration | Server | Needed before F2.10 works on hand-held footage |
 | F2.11–F2.13 Scale and angle | Built (manual first) | Browser tool to draw a reference line and enter the angle; server stores | Automatic estimates (bolt grid, body, edge lines) exploratory; the manual path always works |
 | F3.1 Guide filming | Changed | Written guidance page | An in-camera frame isn't possible with a browser upload |
 | F3.2 Record or import video | Changed | Browser upload | |
 | F3.3, F3.4 Quality check, registration | Built | Server | More important now that filming isn't guided |
 | F4.1–F4.6 Analyse movement | Built | Server | The main thing the prototype tests |
-| F4.7 Muscle engagement *(P1)* | Exploratory | Server / notebooks | Try the inverse-statics approach on test videos; not needed to pass the gate |
+| F4.7 Muscle engagement *(R2)* | Optional exploration | Server / notebooks | Try the inverse-statics approach on test videos; not needed to pass the gate |
 | F5.1–F5.4 Feedback | Built | Server composes; browser displays | Video seek happens in the browser |
 | F5.5 Tip rating | Built | Browser input, server stores | Feeds the prototype gate ("tips judged accurate") |
 | F6.1–F6.5 Plan generation | Built (basic) | Server | Can stay simple; the gate is about tips |
 | F6.6 Workout at time of use *(P1)* | Optional | Server | Cheap to build once the exercise library is tagged; affects how plans are stored |
 | F7.1, F7.2 Log and progress | Optional | Server | Not needed to pass the prototype gate |
 | F7.3 Compare attempts *(P1)* | Not built | — | |
-| F3.6, F4.8, F5.6, F5.7 Problem beta *(P1)* | Not built | — | Stage 7b; needs the analysis pipeline (stage 4), proportions and scale first |
+| F3.6, F4.8, F5.6, F5.7 Problem beta *(R2)* | Not built | — | Release 2; needs the analysis pipeline, body proportions (REQ-BODY-002) and scale first |
 | F8.1 Store locally | Met by design | Server | Data never leaves the machine |
 | F8.2 Consent to upload | Not built | — | No remote upload exists |
 | F8.3 Delete data | Built | Server | Simple delete per video and its derived data |
@@ -479,25 +488,6 @@ flowchart LR
 
 ---
 
-## Part 5: Issues to resolve before baselining
+## Part 5: Issues
 
-1. **Requirements with no ID.** Account deletion now has an ID (ACC-4), but privacy (consent, per-video deletion), security and safety behaviour still exist only as non-functional requirements. They need functional requirement IDs so acceptance tests can be tagged to them. Also, the PRD IDs (`ACC-1`) don't follow the `REQ-<AREA>-<NNN>` format the project strategy uses for test traceability.
-2. **Derived functions F3.3 and F3.4** (video quality check, video-to-wall registration) are needed for the core loop to work but are not PRD requirements. Add them to the PRD or confirm they fold into VID-1/VID-2.
-3. **3 to 5 tips vs. confidence.** VID-4 asks for 3 to 5 tips; the accuracy NFR prefers fewer, surer tips. Decide whether fewer than 3 is allowed (this document assumes yes).
-4. **Function allocation (device vs. server):** resolved for the prototype by [ADR 001](../decisions/001-local-server-web-ui-for-prototype.md) (local server + web interface). Still open for the MVP; it will need a new ADR that supersedes 001.
-5. **Plan scope.** Is a plan built per problem or from a profile across many analyses (PRD open question)? This changes F6.1's inputs and how F7.3 feeds back.
-6. **Hips-from-wall detection from 2D video** (fault catalogue) is the riskiest signal; the prototype gate should test it explicitly.
-7. **Exercise content (F9)** has no requirement ID but PLAN-2 depends on it (demos). Its source (commissioned or licensed) is a PRD risk. F6.6 and F4.7 also need every exercise tagged with the focuses and muscle groups it trains.
-8. **Muscle engagement (F4.7) is an estimate.** Contact forces can't be seen in video, so results rest on stated assumptions. Present them as relative demand, never as forces or medical advice, and check them with experienced climbers or coaches during the prototype.
-9. **"Current focuses" across analyses.** F6.6 picks exercises from the user's *current* focuses, which implies a profile that combines several analyses (and later test results). That leans towards answering the PRD open question "per problem or profile" with "profile". Confirm, and decide how older analyses fade out.
-10. **IRCRA finger tests vs the finger-loading rule.** Tests 3 (maximal finger strength) and 4 (finger hang) load the fingers, which the MVP forbids. Release 2 must settle the finger-safety approach before including them, or run the battery without them.
-11. **Reference grid robustness and stability (F2.6–F2.8).** Bolt holes are small and often hidden by holds, chalk or shadow, and gym walls may have many more holes than holds. The prototype should measure how many positions are found on real walls and how much manual fixing is needed. Also decide how IDs stay stable when a wall changes (holds moved, panels added): IDs belong to *positions*, not holds, and are never renumbered automatically once saved.
-12. **Outdoor analysis quality.** Hand-held camera, changing light and rock texture make pose estimation and contact detection less reliable, and holds inferred from limb stops miss dynamic moves. The prototype should measure inferred holds against hand-tagged ones. Also decide how an outdoor problem is identified for later comparison (LOG-2): a user-given name and photo, since location data is stripped by default.
-13. **Scale and proportion accuracy.** One phone camera can't measure depth, so:
-    - the climber's body sits off the wall plane and appears larger than the wall at the same distance;
-    - wide-angle phone lenses distort the edges of the frame;
-    - the camera may not face the wall squarely.
-
-    Using the body as a scale source and estimating proportions from the same pose model is partly circular, so prefer an independent reference (drawn line, bolt grid) and treat the body as a cross-check. The prototype should measure scale error against walls of known size, and decide which metrics use body-relative units and which need absolute ones.
-14. **Problem beta comparisons.** Comparing two climbers depends on both scale and proportions being right, and the beta climber's proportions are often estimated rather than entered. Decide which body-relative measures to compare, how confident a comparison must be before it's shown, and how to handle beta that uses different holds. Beta videos also show a third person: consent is confirmed on upload, beta videos are private to the uploader, and videos copied from public sources are only used if the user has the right to use them.
-15. **Spot-test comparability.** A random test inserted into a workout is only comparable with earlier results if conditions match: place it right after the warm-up, before fatiguing work, and follow the IRCRA manual's protocol.
+The open issues for this breakdown have moved to the [risks and issues register](../risks_and_issues.md#issues).
