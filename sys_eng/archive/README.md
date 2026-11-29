@@ -4,4 +4,4 @@ Completed stages, one file per version ([Developer's Guide §9.1](../developers_
 
 | Version | Stage | Completed | File |
 |---|---|---|---|
-| — | — | — | *No stages completed yet* |
+| v0.0 | 0 — Foundations | 29 Nov 2026 | [v0.0.md](v0.0.md) |
