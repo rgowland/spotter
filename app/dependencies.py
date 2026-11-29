@@ -1,8 +1,30 @@
 """FastAPI dependency providers for shared resources held on the application state."""
 
-from fastapi import Request
+from typing import Annotated
+
+from fastapi import Depends, Request
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import Engine
+
+from app.config import Settings
+from app.exceptions import NotAuthenticated
+from app.models import User
+from app.services.accounts import AccountService
+
+SESSION_COOKIE = "spotter_session"
+
+
+def get_settings(request: Request) -> Settings:
+    """Provide the settings the app was created with.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The application settings.
+    """
+    settings: Settings = request.app.state.settings
+    return settings
 
 
 def get_engine(request: Request) -> Engine:
@@ -29,3 +51,48 @@ def get_templates(request: Request) -> Jinja2Templates:
     """
     templates: Jinja2Templates = request.app.state.templates
     return templates
+
+
+def get_account_service(request: Request) -> AccountService:
+    """Provide the account service.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The account service.
+    """
+    service: AccountService = request.app.state.account_service
+    return service
+
+
+def get_optional_user(
+    request: Request, accounts: Annotated[AccountService, Depends(get_account_service)]
+) -> User | None:
+    """Provide the logged-in user, if any.
+
+    Args:
+        request: The current request.
+        accounts: The account service.
+
+    Returns:
+        The user whose session cookie came with the request, or None.
+    """
+    return accounts.user_for_session(request.cookies.get(SESSION_COOKIE))
+
+
+def get_current_user(user: Annotated[User | None, Depends(get_optional_user)]) -> User:
+    """Require a logged-in user.
+
+    Args:
+        user: The logged-in user, if any.
+
+    Returns:
+        The logged-in user.
+
+    Raises:
+        NotAuthenticated: If nobody is logged in (the app redirects to the login page).
+    """
+    if user is None:
+        raise NotAuthenticated
+    return user

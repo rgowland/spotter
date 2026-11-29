@@ -10,7 +10,7 @@ This is the planned folder and module structure. Once agreed it becomes the base
 spotter/
 ├── README.md
 ├── pyproject.toml, uv.lock          Dependencies (uv only)
-├── .env.example                     Settings template: PORT, DATA_DIR, SECRET_KEY, ...
+├── .env.example                     Settings template: PORT, HOST, DATA_DIR, LOG_*, SESSION_DAYS, ...
 ├── .gitignore
 │
 ├── app/                             The application
@@ -33,6 +33,7 @@ spotter/
 │   │   ├── plans.py                 Build and view plan                            F6
 │   │   ├── training_log.py          Mark sessions done, progress                   F7
 │   │   ├── health.py                Health check: app up, database reachable (stage 0)
+│   │   ├── forms.py                 Shared form helpers: number parsing, error messages, session cookie (stage 1)
 │   │   └── pages.py                 Home and static pages (e.g. filming guidance)  F3.1
 │   │
 │   ├── services/                    Business logic and orchestration
@@ -44,6 +45,7 @@ spotter/
 │   │   ├── feedback.py              Rank, filter, compose tips (LLM wording, template fallback)  F5
 │   │   ├── beta.py                  Add beta videos, run their analysis, compare with the user's attempt  F3.6, F4.8, F5.6 (R2)
 │   │   ├── injury_intake.py         Free-text injuries → structured constraints (local LLM, user confirms)  F1.4
+│   │   ├── units.py                 Metric/imperial conversion for body measurements (stage 1)
 │   │   ├── planning.py              Faults + muscle demand → focuses → session slots  F6.1–F6.5
 │   │   ├── workout_generator.py     Random workout from current focuses at time of use  F6.6 (P1)
 │   │   └── training_log.py          Session logging and progress                   F7
@@ -78,12 +80,12 @@ spotter/
 │   │   └── prompts/                 Prompt templates per use case (tip wording, injury parsing, workout explanation)
 │   │
 │   ├── storage/                     Persistence and access control
-│   │   ├── repository.py            Owner-scoped data access: every query filtered by user  F8.4
+│   │   ├── repository.py            Owner-scoped data access (SqlAccountRepository from stage 1)  F8.4
 │   │   ├── media_fs.py              Filesystem implementation of MediaStore (plain files in the prototype)
 │   │   └── metadata.py              Strip GPS/location metadata on upload                   F8.8
 │   │
 │   ├── models/                      Database tables (SQLModel)
-│   │   ├── user.py                  User, Profile, BodyProfile (height, weight, arm span, segment lengths; source: entered/estimated)
+│   │   ├── user.py                  User (email, units), Profile, BodyProfile, LoginSession (ADR 007)
 │   │   ├── wall.py                  Wall (scale, angle, each with source and confidence), Panel, GridPosition (ID, occupied or empty), Hold (linked to a GridPosition)
 │   │   ├── attempt.py               Attempt (video metadata, never the video itself; kind: own or beta), BetaClimber (height, arm span, source, consent confirmed)
 │   │   ├── analysis.py              Analysis, Fault, Tip, TipRating
@@ -182,7 +184,7 @@ Defined in `app/interfaces.py`, each with a contract test in `tests/contracts/`.
 |---|---|---|
 | `PoseEstimator` | `vision/pose_mediapipe.py` | Swap MediaPipe for RTMPose without touching analysis ([tech stack](../architecture/tech_stack.md)) |
 | `MediaStore` | `storage/media_fs.py` (plain files) | Security seam: a later `EncryptedMediaStore` adds encryption at rest with no changes to callers ([ADR 002](../decisions/002-accounts-and-phased-security.md)) |
-| `Repository` (per aggregate, owner-scoped) | `storage/repository.py` | One place for access control (F8.4) and, later, audit logging |
+| `AccountRepository` (stage 1; one repository per aggregate, owner-scoped) | `storage/repository.py` | One place for access control (F8.4) and, later, audit logging |
 | `HoldDetector` | `vision/holds.py` | Colour segmentation now; a trained detector later if needed |
 | `LanguageModel` | `llm/ollama_model.py`, `llm/anthropic_model.py`, `llm/openai_model.py` (+ a fake in tests) | Provider-neutral; structured outputs; deterministic fallback when absent ([ADR 003](../decisions/003-llm-and-learned-model-use.md)) |
 | `Segmenter` *(optional)* | `vision/segmentation_sam.py` | Keeps the heavy SAM/PyTorch dependency optional and swappable |
@@ -216,4 +218,4 @@ Modules marked *(R2)* belong to requirements deferred to release 2. They are kep
 3. Release 2 additions (guided workouts, IRCRA tests and spot tests) will need new modules, e.g. `services/workout_runner.py`, `services/testing.py`, `content/tests/ircra.yaml`, and timer UI in `static/js/`. They aren't part of this baseline.
 4. Release 3 move feasibility checks will add `vision/feasibility.py` (IK + balance on top of `body_model.py`), possibly backed by MuJoCo/mink; not part of this baseline.
 5. The random workout generator (F6.6) should take its random source as an injected dependency, so tests can fix the seed and check results reproducibly.
-6. Settings needed in `.env.example` once implementation starts: `DATA_DIR`, `SECRET_KEY` (session signing), `LOG_LEVEL`, `LOG_DIR`, and for ADR 003 `LLM_PROVIDER` (`none` | `ollama` | `anthropic` | `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`.
+6. Settings in `.env.example`: `PORT`, `HOST`, `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL`, `SESSION_DAYS`, `SECURE_COOKIES`, `EVAL_DATA_DIR` (no `SECRET_KEY`: sessions are server-side, ADR 007); still to come for ADR 003 `LLM_PROVIDER` (`none` | `ollama` | `anthropic` | `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`.

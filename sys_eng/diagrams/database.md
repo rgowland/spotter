@@ -1,6 +1,6 @@
 # Database Schema
 
-Status: **Draft** · Tables are baselined at the kickoff of the stage that first creates them
+Status: **Partly baselined** · USER, PROFILE, BODY_PROFILE and LOGIN_SESSION baselined in stage 1 (29 Nov 2026); other tables stay draft until their stage
 
 SQLite via SQLModel (`app/models/`). Every user-data table carries `owner_id`, and all access goes through the owner-scoped repository ([ADR 002](../decisions/002-accounts-and-phased-security.md)). Media files are stored by `MediaStore`; tables hold only their IDs and metadata.
 
@@ -8,6 +8,7 @@ SQLite via SQLModel (`app/models/`). Every user-data table carries `owner_id`, a
 erDiagram
     USER ||--|| PROFILE : has
     USER ||--|| BODY_PROFILE : has
+    USER ||--o{ LOGIN_SESSION : has
     USER ||--o{ WALL : owns
     WALL ||--o{ HOLD : has
     WALL ||--o{ PROBLEM : has
@@ -23,23 +24,29 @@ erDiagram
 
     USER {
         int id PK
-        string username UK
-        string password_hash
+        string email UK "lower-cased"
+        string password_hash "Argon2id"
+        string units "metric or imperial"
         datetime created_at
+    }
+    LOGIN_SESSION {
+        int id PK
+        string token_hash UK "SHA-256 of cookie token"
+        int owner_id FK
+        datetime created_at
+        datetime expires_at
     }
     PROFILE {
         int owner_id FK
         string wall_type
-        json equipment
-        json injuries
+        json equipment "list of Equipment values"
+        json injuries "list of {area, side, status, note}"
     }
     BODY_PROFILE {
         int owner_id FK
         float height_cm
         float weight_kg "optional"
         float arm_span_cm "optional"
-        json segment_lengths "estimated or entered"
-        string source
     }
     WALL {
         int id PK

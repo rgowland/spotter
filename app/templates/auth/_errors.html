@@ -1,0 +1,7 @@
+{% if errors %}
+<div class="error-box" role="alert">
+  <ul>
+    {% for message in errors %}<li>{{ message }}</li>{% endfor %}
+  </ul>
+</div>
+{% endif %}

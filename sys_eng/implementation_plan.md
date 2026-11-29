@@ -60,7 +60,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 | Decisions to settle first | Stage 0 issues in the [register](risks_and_issues.md#issues): I-01 requirement ID format, I-02 derived functions, I-03 fewer than 3 tips, I-16 P1 scope, I-17 evaluation video storage (all resolved at the stage 0 kickoff); `vision/` and `storage/` packages in the structure plan. ADRs: frontend approach (Jinja2 + HTMX), pose model (MediaPipe), hold detection method (colour segmentation) |
 | Baselines | Agree [structure.md](diagrams/structure.md); draft `interfaces.md`, `database.md`, `pipeline.md`, `api.md` in `sys_eng/diagrams/` |
 | Tooling | Ruff, mypy and pytest settings in `pyproject.toml`; `.pre-commit-config.yaml`; Playwright browser; `scripts/log_check.sh` |
-| App skeleton | `create_app()`, settings (`PORT`, `DATA_DIR`, `SECRET_KEY`, `LOG_*`, `LLM_PROVIDER=none`), logging setup, SQLite connection, base template, health endpoint, smoke tests |
+| App skeleton | `create_app()`, settings (`PORT`, `HOST`, `DATA_DIR`, `LOG_*`, `LLM_PROVIDER=none`, `EVAL_DATA_DIR`), logging setup, SQLite connection, base template, health endpoint, smoke tests |
 | Evaluation data | Consent form for test climbers; label file schema (`evaluation/schema.py`); start collecting test videos (indoor, home wall, outdoor) and labelling them. This runs alongside stages 1–4 |
 | User manual | Create [docs/user_manual.md](../docs/user_manual.md): what Spotter is, prototype warning (trusted machine only, test climbers only), how to start the server |
 
@@ -78,6 +78,7 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 |---|---|
 | Requirements | REQ-ACC-001, REQ-ACC-002, REQ-ACC-003, REQ-ACC-004, REQ-BODY-001; REQ-ACC-005 via an admin command only |
 | Functions | F1.1–F1.7, F1.8 (admin command), F1.9, F8.4 |
+| Decisions | [ADR 007](decisions/007-authentication-argon2-server-side-sessions.md): email + password, Argon2id, server-side sessions; metric or imperial units per user; equipment checklist and structured injuries (taken at the stage 1 kickoff) |
 | Build | User, Profile and BodyProfile tables; password hashing and session login; owner-scoped `Repository`; `MediaStore` interface with filesystem implementation and `open_for_analysis` window; account deletion that removes all records and files; `scripts/manage.py` (create user, reset password); a startup warning that the prototype isn't secure |
 | Tests | Wrong-user access is refused for every endpoint; deleting an account leaves nothing behind |
 | User manual | Creating an account, logging in and out, editing your profile and body measurements, deleting your account |

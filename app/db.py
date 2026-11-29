@@ -1,11 +1,14 @@
 """Database engine creation, schema initialisation and connectivity check (SQLite via SQLModel)."""
 
 import logging
+from typing import Any
 
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.pool import StaticPool
 from sqlmodel import SQLModel, create_engine
 
+import app.models  # noqa: F401  # registers all tables on SQLModel.metadata
 from app.config import Settings
 
 logger = logging.getLogger(__name__)
@@ -21,12 +24,23 @@ def create_db_engine(settings: Settings) -> Engine:
         A SQLAlchemy engine.
     """
     url = settings.resolved_database_url()
-    connect_args: dict[str, object] = {}
-    if url.startswith("sqlite"):
-        connect_args["check_same_thread"] = False
-        if settings.database_url is None:
-            settings.data_dir.mkdir(parents=True, exist_ok=True)
-    return create_engine(url, connect_args=connect_args)
+    if not url.startswith("sqlite"):
+        return create_engine(url)
+    if settings.database_url is None:
+        settings.data_dir.mkdir(parents=True, exist_ok=True)
+    kwargs: dict[str, Any] = {"connect_args": {"check_same_thread": False}}
+    if ":memory:" in url:
+        kwargs["poolclass"] = StaticPool  # one shared connection, so the in-memory DB persists
+    engine = create_engine(url, **kwargs)
+    event.listen(engine, "connect", _enable_sqlite_foreign_keys)
+    return engine
+
+
+def _enable_sqlite_foreign_keys(dbapi_connection: Any, _record: Any) -> None:
+    # SQLite leaves foreign-key enforcement off unless asked, per connection
+    cursor = dbapi_connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
 
 
 def init_db(engine: Engine) -> None:

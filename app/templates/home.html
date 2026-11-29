@@ -1,9 +1,17 @@
 {% extends "base.html" %}
 {% block content %}
+{% if deleted %}
+<p class="notice" role="status">Your account and all its data have been deleted.</p>
+{% endif %}
 <h1>Ready to climb?</h1>
 <p>Spotter turns a video of a bouldering attempt into movement tips and a training plan.</p>
 <section aria-labelledby="status-heading">
   <h2 id="status-heading">What you can do now</h2>
-  <p>The application is being set up. Accounts, walls and video analysis arrive in the next stages.</p>
+  {% if user %}
+    <p>You're logged in as {{ user.email }}. Set up your wall, equipment, injuries and body measurements on <a href="/account">My account</a>.</p>
+    <p>Walls, problems and video analysis arrive in the next stages.</p>
+  {% else %}
+    <p><a href="/signup">Create an account</a> or <a href="/login">log in</a> to set up your climbing profile.</p>
+  {% endif %}
 </section>
 {% endblock %}
