@@ -31,8 +31,8 @@ Items are **Decided** (agreed) or **Proposed** (suggested, awaiting agreement). 
 
 | Area | Proposal | Phase | Why |
 |---|---|---|---|
-| Password hashing | **pwdlib** with Argon2 (or `argon2-cffi` directly) | Prototype | Modern, recommended password hash |
-| Sessions | Starlette `SessionMiddleware` (signed cookie, needs **itsdangerous**), secret from `SECRET_KEY` in `.env` | Prototype | Simple server-rendered login without tokens |
+| Password hashing | **pwdlib** with Argon2id ✅ installed | Prototype | Modern, recommended password hash ([ADR 007](../decisions/007-authentication-argon2-server-side-sessions.md)) |
+| Sessions | **Server-side sessions table** ✅: random token in an HttpOnly, SameSite=Lax cookie; only its SHA-256 hash stored; expiry from `SESSION_DAYS` | Prototype | Revocable (logout everywhere on password reset or deletion); no signing secret needed ([ADR 007](../decisions/007-authentication-argon2-server-side-sessions.md)) |
 | Encryption at rest | **cryptography** (AES-GCM) with envelope encryption: per-user data keys wrapped by a master key | Final product | Supports decrypting only inside the analysis window |
 | Key management | A key-management service, hardware module or OS keychain *(ADR needed)* | Final product | Master key held outside the data store |
 | TLS | Reverse proxy (e.g. Caddy) in front of uvicorn | Final product | Encryption in transit |
@@ -61,7 +61,7 @@ None of these are installed yet.
 | Offline validation only | **OpenSim** | Musculoskeletal models that estimate muscle forces; use to check F4.7's estimates, not in the app |
 | Not recommended | ikpy (one chain at a time, poor fit for multiple contacts); PyBullet (largely overtaken by MuJoCo) | |
 
-A library choice for release 3 needs an ADR. None of these are installed yet.
+A library choice for release 3 needs an ADR. Encryption at rest, key management and TLS are not installed yet (stage 9).
 
 ### Storage
 

@@ -4,7 +4,7 @@ Spotter turns a video of a bouldering attempt into prioritised movement tips and
 
 The current version is a **proof-of-principle prototype**: a local Python server with a web interface. A phone is used only as a camera, and all processing happens on your computer ([ADR 001](sys_eng/decisions/001-local-server-web-ui-for-prototype.md)).
 
-> **Status:** stage 0 (foundations) of the [implementation plan](sys_eng/implementation_plan.md): the app starts and shows a home page and health check. Climbing features arrive from stage 1. See the [user manual](docs/user_manual.md#what-you-can-do-now) for what works now.
+> **Status:** stage 1 (accounts and body profile) of the [implementation plan](sys_eng/implementation_plan.md): sign up, log in, set your wall, equipment, injuries and body measurements, and delete your account. Walls and problems arrive in stage 2. See the [user manual](docs/user_manual.md#what-you-can-do-now) for what works now.
 
 > **Prototype security:** the prototype has basic accounts but no encryption or TLS. Run it only on a trusted machine, never on the internet, and only with data from consenting test climbers ([ADR 002](sys_eng/decisions/002-accounts-and-phased-security.md)).
 
@@ -54,7 +54,7 @@ Settings are read from `.env`; nothing is hard-coded. `.env.example` lists what 
 | `HOST` | Address to listen on; keep `127.0.0.1` so the prototype isn't reachable from other machines | Available |
 | `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL` | Where the database, uploads and logs go; log detail | Available |
 | `EVAL_DATA_DIR` | Folder outside the repo holding evaluation videos (developers only) | Available |
-| `SECRET_KEY` | Signs session cookies | Stage 1 |
+| `SESSION_DAYS`, `SECURE_COOKIES` | How long a login lasts (default 14 days); set `SECURE_COOKIES=true` once the app is served over HTTPS | Available |
 | `LLM_PROVIDER` (`none` · `ollama` · `anthropic` · `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Optional language model; `none` uses the built-in templates | `LLM_PROVIDER` available (default `none`); the rest when LLM features land (stage 5 onwards) |
 
 ### Running the app
@@ -64,6 +64,13 @@ uv run python -m app
 ```
 
 Then open `http://127.0.0.1:8006` (or whatever `HOST` and `PORT` are set to in `.env`). Press Ctrl+C to stop. The database and logs are created in `data/` and `logs/` on first start. `http://127.0.0.1:8006/health` shows whether the app and database are up.
+
+Admin commands (passwords are prompted for, never shown):
+
+```bash
+uv run python -m scripts.manage create-user --email someone@example.com
+uv run python -m scripts.manage reset-password --email someone@example.com   # also logs them out everywhere
+```
 
 ## Developer setup
 
@@ -120,7 +127,7 @@ All three must pass, in this order, before a task is marked complete:
 
 ```bash
 uv run ruff check . && uv run ruff format --check .
-uv run mypy app/ evaluation/ tests/
+uv run mypy app/ evaluation/ scripts/ tests/
 uv run pytest --cov=app --cov-fail-under=90
 ```
 

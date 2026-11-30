@@ -1,0 +1,135 @@
+{% extends "base.html" %}
+{% block title %}My account · Spotter{% endblock %}
+{% block content %}
+<h1>My account</h1>
+<p class="hint">Logged in as {{ user.email }}</p>
+
+{% if welcome %}
+<p class="notice" role="status">Welcome to Spotter! Tell us about your wall, equipment, injuries and height so your tips and plans fit you.</p>
+{% endif %}
+{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+{% include "auth/_errors.html" %}
+
+<section aria-labelledby="climbing-heading" class="card">
+  <h2 id="climbing-heading">Your climbing</h2>
+  <form method="post" action="/account/profile" class="stack">
+    <fieldset>
+      <legend>Where do you mostly climb?</legend>
+      {% for wall in wall_types %}
+      <label class="choice">
+        <input type="radio" name="wall_type" value="{{ wall.value }}" {% if profile.wall_type == wall %}checked{% endif %}>
+        {{ wall.value | label }}
+      </label>
+      {% endfor %}
+    </fieldset>
+    <fieldset>
+      <legend>Equipment you have</legend>
+      {% for item in equipment_options %}
+      <label class="choice">
+        <input type="checkbox" name="equipment" value="{{ item.value }}" {% if item in profile.equipment %}checked{% endif %}>
+        {{ item.value | label }}
+      </label>
+      {% endfor %}
+    </fieldset>
+    <button type="submit">Save climbing details</button>
+  </form>
+</section>
+
+<section aria-labelledby="injuries-heading" class="card">
+  <h2 id="injuries-heading">Injury history</h2>
+  <p class="hint">Plans avoid loading injured areas. Nothing here is shared or sent anywhere.</p>
+  {% if profile.injuries %}
+  <ul class="injury-list">
+    {% for injury in profile.injuries %}
+    <li>
+      <span>{{ injury.area.value | label }} ({{ injury.side.value | label }}), {{ injury.status.value }}{% if injury.note %}: {{ injury.note }}{% endif %}</span>
+      <form method="post" action="/account/injuries/{{ loop.index0 }}/delete" class="inline-form">
+        <button type="submit" class="secondary" aria-label="Remove {{ injury.area.value | label }} injury">Remove</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No injuries recorded.</p>
+  {% endif %}
+  <form method="post" action="/account/injuries" class="stack">
+    <h3>Add an injury</h3>
+    <label for="area">Body area</label>
+    <select id="area" name="area" required>
+      {% for area in body_areas %}<option value="{{ area.value }}">{{ area.value | label }}</option>{% endfor %}
+    </select>
+    <label for="side">Side</label>
+    <select id="side" name="side" required>
+      {% for side in sides %}<option value="{{ side.value }}">{{ side.value | label }}</option>{% endfor %}
+    </select>
+    <label for="status">Status</label>
+    <select id="status" name="status" required>
+      {% for item in statuses %}<option value="{{ item.value }}">{{ item.value | label }}</option>{% endfor %}
+    </select>
+    <label for="note">Note <span class="hint">(optional)</span></label>
+    <input id="note" name="note" type="text" maxlength="200">
+    <button type="submit">Add injury</button>
+  </form>
+</section>
+
+<section aria-labelledby="body-heading" class="card">
+  <h2 id="body-heading">Body measurements</h2>
+  <p class="hint">Height is required; weight and arm span are optional. They help scale the analysis to your body.</p>
+  {% if body_display %}
+  <dl class="measurements">
+    <dt>Height</dt><dd>{{ body_display.height }}</dd>
+    <dt>Weight</dt><dd>{{ body_display.weight or "not given" }}</dd>
+    <dt>Arm span</dt><dd>{{ body_display.arm_span or "not given" }}</dd>
+  </dl>
+  {% endif %}
+
+  <form method="post" action="/account/units" class="inline-form">
+    <label for="units-switch">Units</label>
+    <select id="units-switch" name="units">
+      <option value="metric" {% if units.value == "metric" %}selected{% endif %}>Metric (cm, kg)</option>
+      <option value="imperial" {% if units.value == "imperial" %}selected{% endif %}>Imperial (ft/in, lb)</option>
+    </select>
+    <button type="submit" class="secondary">Use these units</button>
+  </form>
+
+  <form method="post" action="/account/body" class="stack">
+    <input type="hidden" name="units" value="{{ units.value }}">
+    {% if units.value == "metric" %}
+    <label for="height_cm">Height (cm)</label>
+    <input id="height_cm" name="height_cm" type="number" step="0.1" required value="{{ body_values.height_cm or '' }}">
+    <label for="weight_kg">Weight (kg) <span class="hint">(optional)</span></label>
+    <input id="weight_kg" name="weight_kg" type="number" step="0.1" value="{{ body_values.weight_kg or '' }}">
+    <label for="arm_span_cm">Arm span (cm) <span class="hint">(optional)</span></label>
+    <input id="arm_span_cm" name="arm_span_cm" type="number" step="0.1" value="{{ body_values.arm_span_cm or '' }}">
+    {% else %}
+    <fieldset>
+      <legend>Height</legend>
+      <label for="height_ft">Feet</label>
+      <input id="height_ft" name="height_ft" type="number" step="1" required value="{{ body_values.height_ft if body_values.height_ft is not none else '' }}">
+      <label for="height_in">Inches</label>
+      <input id="height_in" name="height_in" type="number" step="0.5" value="{{ body_values.height_in if body_values.height_in is not none else '' }}">
+    </fieldset>
+    <label for="weight_lb">Weight (lb) <span class="hint">(optional)</span></label>
+    <input id="weight_lb" name="weight_lb" type="number" step="0.1" value="{{ body_values.weight_lb or '' }}">
+    <fieldset>
+      <legend>Arm span <span class="hint">(optional)</span></legend>
+      <label for="arm_span_ft">Feet</label>
+      <input id="arm_span_ft" name="arm_span_ft" type="number" step="1" value="{{ body_values.arm_span_ft if body_values.arm_span_ft is not none else '' }}">
+      <label for="arm_span_in">Inches</label>
+      <input id="arm_span_in" name="arm_span_in" type="number" step="0.5" value="{{ body_values.arm_span_in if body_values.arm_span_in is not none else '' }}">
+    </fieldset>
+    {% endif %}
+    <button type="submit">Save measurements</button>
+  </form>
+</section>
+
+<section aria-labelledby="delete-heading" class="card danger">
+  <h2 id="delete-heading">Delete account</h2>
+  <p>This permanently deletes your account, profile, measurements and every photo and video you've uploaded. It can't be undone.</p>
+  <form method="post" action="/account/delete" class="stack">
+    <label for="confirm_email">Type your email address to confirm</label>
+    <input id="confirm_email" name="confirm_email" type="email" autocomplete="off" required>
+    <button type="submit" class="danger-button">Delete my account</button>
+  </form>
+</section>
+{% endblock %}

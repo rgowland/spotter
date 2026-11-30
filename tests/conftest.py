@@ -42,3 +42,26 @@ def client(app: FastAPI) -> Iterator[TestClient]:
     """A test client for the application."""
     with TestClient(app) as test_client:
         yield test_client
+
+
+PASSWORD = "correct-horse-battery"
+
+
+def sign_up(client: TestClient, email: str, password: str = PASSWORD) -> None:
+    """Sign up through the web form; the client keeps the session cookie."""
+    response = client.post(
+        "/signup", data={"email": email, "password": password, "password_confirm": password}
+    )
+    assert response.status_code == 200, response.text
+
+
+def log_in(client: TestClient, email: str, password: str = PASSWORD) -> int:
+    """Log in through the web form and return the final status code."""
+    return client.post("/login", data={"email": email, "password": password}).status_code
+
+
+@pytest.fixture
+def other_client(app: FastAPI) -> Iterator[TestClient]:
+    """A second browser on the same app, for wrong-user tests."""
+    with TestClient(app) as test_client:
+        yield test_client

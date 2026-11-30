@@ -43,6 +43,13 @@ class Settings(BaseSettings):
     database_url: str | None = None
     llm_provider: LLMProvider = LLMProvider.NONE
     eval_data_dir: Path | None = None
+    session_days: int = Field(default=14, ge=1, le=90)
+    secure_cookies: bool = False
+
+    @property
+    def media_dir(self) -> Path:
+        """Directory where users' media files are stored."""
+        return self.data_dir / "media"
 
     def resolved_database_url(self) -> str:
         """Return the database URL, defaulting to a SQLite file in the data directory.

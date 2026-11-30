@@ -158,7 +158,7 @@ The repository is hosted on GitHub at [rgowland/spotter](https://github.com/rgow
 | Tool | Command | Rule |
 |---|---|---|
 | Ruff | `uv run ruff check .` · `uv run ruff format .` | Line length 100; rule sets `E, F, I, UP, B, SIM` |
-| mypy | `uv run mypy app/ evaluation/ tests/` | Strict mode with the Pydantic plugin |
+| mypy | `uv run mypy app/ evaluation/ scripts/ tests/` | Strict mode with the Pydantic plugin |
 | pytest-cov | `uv run pytest --cov=app --cov-fail-under=90` | 90% line coverage minimum |
 | pre-commit | `uv run pre-commit install` (once) | Runs Ruff and mypy before each commit (config added in stage 0) |
 
@@ -303,6 +303,7 @@ What becomes easier, harder or riskier as a result?
 - [004 — Server-rendered web interface with Jinja2 and HTMX](decisions/004-server-rendered-frontend-htmx.md)
 - [005 — MediaPipe for pose estimation, behind a PoseEstimator interface](decisions/005-pose-estimation-mediapipe.md)
 - [006 — Colour segmentation for hold detection, with manual correction](decisions/006-hold-detection-colour-segmentation.md)
+- [007 — Email and password login, Argon2 hashing, server-side sessions](decisions/007-authentication-argon2-server-side-sessions.md)
 
 **Still needed:** where processing runs for the MVP, key management, mobile framework and an IK/physics library. See the [tech stack](architecture/tech_stack.md#decisions-needed) and the [implementation plan](implementation_plan.md).
 
@@ -364,7 +365,7 @@ A task is done when **all** of these hold:
 - [ ] The quality gate passes, in order:
   ```bash
   uv run ruff check . && uv run ruff format --check .
-  uv run mypy app/ evaluation/ tests/
+  uv run mypy app/ evaluation/ scripts/ tests/
   uv run pytest --cov=app --cov-fail-under=90
   ```
 - [ ] Contract tests pass if a Protocol or its implementation changed; e2e tests pass if the UI changed.
@@ -412,4 +413,4 @@ Security is added in phases ([ADR 002](decisions/002-accounts-and-phased-securit
 - **Analysis reads media only inside `media_store.open_for_analysis(...)`.** That block is the future decryption window. Don't keep copies of media or frames outside it.
 - **Every data access is owner-scoped** through the repository layer, with a wrong-user test for every endpoint.
 - **Never log, cache or commit plaintext user data**: no frames, keypoints tied to a person, body measurements, injury details or passwords in logs, exceptions or notebooks.
-- **Secrets come from `.env`** (`SECRET_KEY`, API keys), never from source code.
+- **Secrets come from `.env`** (e.g. API keys), never from source code. Passwords are only ever stored as Argon2 hashes and session tokens only as SHA-256 hashes ([ADR 007](decisions/007-authentication-argon2-server-side-sessions.md)).

@@ -10,6 +10,17 @@
 <body>
   <header class="site-header">
     <a class="brand" href="/">Spotter</a>
+    <nav aria-label="Account">
+      {% if user %}
+        <a href="/account">My account</a>
+        <form method="post" action="/logout" class="inline-form">
+          <button type="submit" class="link-button">Log out</button>
+        </form>
+      {% else %}
+        <a href="/login">Log in</a>
+        <a href="/signup">Sign up</a>
+      {% endif %}
+    </nav>
   </header>
   <div class="prototype-banner" role="note">
     Prototype: run only on a trusted machine, with data from consenting test climbers.

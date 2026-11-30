@@ -8,7 +8,7 @@ This manual grows with the app: each development stage adds the features it deli
 
 ## What you can do now
 
-*Stage 0 (foundations).* Spotter starts up and shows its home page. There are no climbing features yet: accounts arrive in stage 1, walls and problems in stage 2, and video analysis after that.
+*Stage 1 (accounts and body profile).* You can create an account, log in and out, describe your climbing (where you climb, your equipment, your injuries), enter your body measurements in metric or imperial units, and delete your account with all its data. Walls and problems arrive in stage 2, video analysis after that.
 
 ## Getting started
 
@@ -30,11 +30,36 @@ Spotter only accepts connections from the same computer, on purpose: the prototy
 
 ### Home page
 
-The home page is where you'll start a new analysis and see your current training plan. For now it shows a welcome message and what's available so far. The orange banner at the top is a reminder that this is a prototype.
+The home page is where you'll start a new analysis and see your current training plan. For now it shows what's available so far, and links to sign up or log in. The orange banner at the top is a reminder that this is a prototype.
 
 ### Health check
 
 `/health` (e.g. `http://127.0.0.1:8006/health`) shows whether Spotter and its database are working. It's mainly for troubleshooting: if something seems wrong, open it and check both say `ok`.
+
+### Creating an account and logging in
+
+Choose **Sign up** at the top of any page and enter your email address and a password of at least 8 characters. You're logged in straight away and taken to **My account** to set up your profile.
+
+Next time, choose **Log in**. A login lasts 14 days unless you choose **Log out**. Forgotten your password? Spotter can't email you yet, so ask the person who runs your Spotter prototype to reset it; that also logs you out everywhere.
+
+Each person sees only their own account and data.
+
+### Your climbing profile
+
+On **My account**:
+
+- **Your climbing:** where you mostly climb (gym, home wall or outdoor) and the training equipment you have. Later, training plans only include exercises your equipment allows.
+- **Injury history:** add each injury with the body area, the side, and whether it's current, recovering or past, plus an optional note. Plans will avoid loading injured areas. Remove an entry with its **Remove** button.
+
+### Body measurements
+
+Height is required; weight and arm span are optional. They let Spotter scale its analysis to your body (for example, how far a reach is compared with your arm span).
+
+Choose **Metric (cm, kg)** or **Imperial (ft/in, lb)** and select **Use these units**; the form and your saved values switch to those units. Spotter stores everything in metric, so switching never changes your measurements.
+
+### Deleting your account
+
+At the bottom of **My account**, type your email address and choose **Delete my account**. This permanently deletes your account, profile, measurements and every photo and video you've uploaded. It can't be undone.
 
 ## Try it
 
@@ -45,8 +70,17 @@ Scenarios to check the features built so far. Each stage adds its own.
 1. **Start Spotter and open the home page.** Start the server (see [Getting started](#getting-started)) and open the address in your browser. You should see the heading **Ready to climb?** and the prototype banner.
 2. **Check the app is healthy.** Open `/health`. You should see `{"status":"ok","database":"ok"}`.
 
+### Stage 1 — Accounts and body profile
+
+1. **Sign up, log out and log back in.** Sign up with an email and password. You land on **My account** with a welcome message. Choose **Log out**, then **Log in** with the same details; the home page says you're logged in.
+2. **Fill in your profile.** On **My account**, choose where you climb, tick some equipment and select **Save climbing details**. Add an injury (e.g. shoulder, left, recovering). Enter your height and select **Save measurements**. Change your height and save again: the new value is shown.
+3. **Try imperial units.** Choose **Imperial (ft/in, lb)** and **Use these units**. Your height now shows in feet and inches. Enter a weight in pounds and save; it's shown in pounds.
+4. **Check accounts are private.** In a private browser window, sign up as a second person. Their **My account** page shows none of the first person's details.
+5. **Delete the second account.** As the second person, type their email at the bottom of **My account** and choose **Delete my account**. You're told the account was deleted, and logging in with those details no longer works.
+
 ## Known limitations
 
 - Prototype only: run on a trusted machine, with consenting test climbers.
-- No accounts, walls or video analysis yet.
+- No walls, problems or video analysis yet.
+- No password reset by email; the person running the prototype resets passwords.
 - Videos will be uploaded from your computer through the browser; there is no phone app yet.

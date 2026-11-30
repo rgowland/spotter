@@ -1,6 +1,6 @@
 # API Flow
 
-Status: **Draft** · Routes are baselined at the kickoff of the stage that adds them
+Status: **Partly baselined** · stage 0 and stage 1 routes are built (✅); the rest stay draft until their stage
 
 Server-rendered pages with HTMX partials ([ADR 004](../decisions/004-server-rendered-frontend-htmx.md)). All routes except health, home, sign-up and log-in require a logged-in user (from stage 1), and every route acting on user data is owner-scoped.
 
@@ -10,10 +10,13 @@ Server-rendered pages with HTMX partials ([ADR 004](../decisions/004-server-rend
 |---|---|---|---|---|
 | GET | `/health` | JSON | App and database status; 503 if a dependency is down | 0 ✅ |
 | GET | `/` | Page | Home: start an analysis, current plan, recent analyses | 0 ✅ (placeholder) |
-| GET, POST | `/signup`, `/login` | Page | Create an account, log in | 1 |
-| POST | `/logout` | Redirect | Log out | 1 |
-| GET, POST | `/account` | Page | Profile, equipment, injuries, body measurements | 1 |
-| POST | `/account/delete` | Redirect | Delete account and all data | 1 |
+| GET, POST | `/signup`, `/login` | Page | Create an account, log in | 1 ✅ |
+| POST | `/logout` | Redirect | Log out | 1 ✅ |
+| GET | `/account` | Page | Profile, equipment, injuries, body measurements | 1 ✅ |
+| POST | `/account/profile` | Redirect | Save wall type and equipment | 1 ✅ |
+| POST | `/account/injuries`, `/account/injuries/{index}/delete` | Redirect | Add or remove an injury | 1 ✅ |
+| POST | `/account/body`, `/account/units` | Redirect | Save measurements; switch metric/imperial | 1 ✅ |
+| POST | `/account/delete` | Redirect | Delete account and all data (email typed to confirm) | 1 ✅ |
 | GET, POST | `/walls`, `/walls/{id}` | Page | Upload a wall photo; view a wall | 2 |
 | POST | `/walls/{id}/detect` | Partial | Detect holds of a colour | 2 |
 | POST | `/walls/{id}/holds` | Partial | Add, remove or retag holds; start and top | 2 |
