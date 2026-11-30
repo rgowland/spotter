@@ -13,6 +13,7 @@ The current version is a **proof-of-principle prototype**: a local Python server
 | For | Read |
 |---|---|
 | What the app can do so far, with things to try | [User manual](docs/user_manual.md) |
+| What photos and videos help develop Spotter, for contributors | [The photos and videos we need](docs/contributing_photos_and_videos.md) |
 | How we develop: process, standards, definition of done | [Developer's Guide](sys_eng/developers_guide.md) |
 | Requirements | [PRD](sys_eng/PRD.md) |
 | Build stages and what each delivers | [Implementation plan](sys_eng/implementation_plan.md) |

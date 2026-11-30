@@ -13,6 +13,9 @@ Measures how accurate Spotter's analysis is, against ground truth labelled by pe
 
 ## Rules
 
+Contributors who supply photos and videos get [the photos and videos we need](../docs/contributing_photos_and_videos.md), a plain-language guide to what's useful, how to film it and how to send it.
+
+
 - **Consent first.** Only label videos whose climber has signed the [consent template](consent_template.md). The schema rejects label files without recorded consent.
 - **Pseudonyms only.** Label files identify climbers by pseudonym (e.g. `climber-001`), never by name.
 - **Relative paths.** `video_file` is relative to `EVAL_DATA_DIR`; the schema rejects absolute paths.

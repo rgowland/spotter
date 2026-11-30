@@ -4,6 +4,8 @@ Spotter turns a video of a bouldering attempt into movement tips and a training 
 
 > **Prototype — please read.** This is an early prototype. It runs on a single computer and doesn't yet protect your data the way the finished app will (no encryption, no secure connection). Only use it on a trusted machine, and only with videos of climbers who have agreed to take part.
 
+Want to help improve Spotter with your own wall photos or attempt videos? See [the photos and videos we need](contributing_photos_and_videos.md).
+
 This manual grows with the app: each development stage adds the features it delivered and a set of **Try it** scenarios you can follow to see them working. See the [implementation plan](../sys_eng/implementation_plan.md) for the stages.
 
 ## What you can do now
