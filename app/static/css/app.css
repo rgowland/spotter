@@ -82,3 +82,19 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .measurements { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
 .measurements dt { color: var(--muted); }
 .measurements dd { margin: 0; }
+
+/* Walls and hold editor (stage 2, ADR 008) */
+.wall-list, .problem-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.wall-photo { display: block; width: 100%; height: auto; border-radius: 10px; background: #0c1014; touch-action: manipulation; cursor: crosshair; }
+.hold polygon, .hold circle { fill: rgba(255, 255, 255, 0.08); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.hold.role-none polygon, .hold.role-none circle { stroke: #ffffff; stroke-dasharray: 6 4; opacity: 0.7; }
+.hold.role-hold polygon, .hold.role-hold circle { stroke: var(--accent); fill: rgba(255, 107, 44, 0.18); }
+.hold.role-start polygon, .hold.role-start circle { stroke: #4caf50; fill: rgba(76, 175, 80, 0.25); }
+.hold.role-top polygon, .hold.role-top circle { stroke: #ffd54f; fill: rgba(255, 213, 79, 0.25); }
+.hold text { fill: #ffffff; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #101418; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.scale-line { stroke: #4fc3f7; stroke-width: 4; vector-effect: non-scaling-stroke; }
+.scale-draft { fill: #4fc3f7; }
+.editor-tools { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 12px; }
+.mode-picker { flex-direction: row; flex-wrap: wrap; gap: 4px 16px; }
+.editor-summary { margin: 12px 0 4px; }
+details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }

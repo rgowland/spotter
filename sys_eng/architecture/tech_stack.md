@@ -76,6 +76,7 @@ A library choice for release 3 needs an ADR. Encryption at rest, key management 
 | Area | Proposal | Why | Alternatives |
 |---|---|---|---|
 | Image / video I/O, hold detection | **OpenCV** (`opencv-contrib-python`, the variant MediaPipe depends on; a second OpenCV package would clash over the `cv2` module) + **NumPy** | HSV colour segmentation and contour finding for holds (F2.2); frame extraction; drawing debug overlays | scikit-image |
+| Photo uploads ✅ | **Pillow** | Check the format, turn upright from EXIF orientation, shrink, and re-encode as JPEG with no metadata (F8.8, [ADR 008](../decisions/008-walls-holds-problems-and-photo-handling.md)); also draws synthetic wall photos in tests | OpenCV (drops EXIF orientation handling and format checks), piexif (strips tags but keeps the original encoding) |
 | Pose estimation *(ADR)* | **MediaPipe Pose Landmarker** to start, behind a `PoseEstimator` Protocol | Runs on CPU, simple Python API, 33 landmarks including heels and toes (needed for foot faults) | RTMPose / MMPose (more accurate on hard poses, heavier setup); Ultralytics YOLO-pose (accurate, but AGPL licence) |
 | Video conversion | **ffmpeg** (system binary, called via PyAV or subprocess) | Phone videos are often HEVC/`.mov`, which browsers on Linux may not play; transcode to H.264 MP4 and normalise frame rate on upload | — |
 | Signal processing | **SciPy** | Smoothing keypoint trajectories (e.g. Savitzky–Golay or Butterworth; Low 2005 used GCV splines) and finding contact/still periods | — |

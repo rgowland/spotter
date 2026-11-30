@@ -1,0 +1,69 @@
+"""Tests for evaluation/hold_detection.py, using the synthetic wall."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from app.config import get_settings
+from app.vision.holds import ColourHoldDetector
+from evaluation.hold_detection import evaluate_all, main, report
+from evaluation.schema import load_wall_label
+from tests.images import RED_HOLDS, wall_photo
+
+
+@pytest.fixture
+def dirs(tmp_path: Path) -> tuple[Path, Path]:
+    labels, data = tmp_path / "labels", tmp_path / "data"
+    labels.mkdir()
+    (data / "walls").mkdir(parents=True)
+    (data / "walls" / "synthetic.jpg").write_bytes(wall_photo())
+    holds = [{"id": f"h{i}", "x": x, "y": y} for i, (x, y) in enumerate(RED_HOLDS)]
+    holds.append({"id": "ghost", "x": 0.9, "y": 0.9})  # a hold detection can't find
+    label = {
+        "photo_file": "walls/synthetic.jpg",
+        "wall_type": "gym",
+        "colour": "red",
+        "holds": holds,
+    }
+    (labels / "synthetic.json").write_text(json.dumps(label))
+    (labels / "_example.json").write_text("not even json")  # skipped
+    return labels, data
+
+
+def test_example_label_is_valid() -> None:
+    assert load_wall_label(Path("evaluation/labels/walls/_example.json")).colour == "red"
+
+
+def test_results_count_matches_misses_and_corrections(dirs: tuple[Path, Path]) -> None:
+    [result] = evaluate_all(ColourHoldDetector(), *dirs)
+    assert (result.matched, result.missed, result.false_positives) == (5, 1, 0)
+    assert result.corrections == 1 and result.recall == pytest.approx(5 / 6)
+
+
+def test_report_has_a_total_row(dirs: tuple[Path, Path]) -> None:
+    text = report(evaluate_all(ColourHoldDetector(), *dirs))
+    assert "| **Total** | 6 | 5 | 5 | 1 | 0 | 1 |" in text and "Recall 83%" in text
+
+
+def test_main_prints_the_report(
+    dirs: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+) -> None:
+    labels, data = dirs
+    assert main(["--labels", str(labels), "--data", str(data)]) == 0
+    assert "synthetic.jpg" in capsys.readouterr().out
+
+
+def test_main_without_labels_fails(tmp_path: Path) -> None:
+    assert main(["--labels", str(tmp_path), "--data", str(tmp_path)]) == 1
+
+
+def test_main_without_data_dir_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("PORT", "8127")
+    monkeypatch.delenv("EVAL_DATA_DIR", raising=False)
+    monkeypatch.chdir(tmp_path)  # no .env here
+    get_settings.cache_clear()
+    try:
+        assert main(["--labels", str(tmp_path)]) == 1
+    finally:
+        get_settings.cache_clear()

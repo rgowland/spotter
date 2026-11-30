@@ -52,7 +52,9 @@ spotter/
 │   │
 │   ├── vision/                      Computer vision and movement analysis (pure functions where possible)
 │   │   ├── video.py                 ffmpeg transcode, frame reading, quality checks  F3.3
+│   │   ├── photos.py                Check, turn upright, shrink and strip all metadata from uploaded photos  F8.8
 │   │   ├── holds.py                 Colour-based hold detection                    F2.2
+│   │   ├── hold_colours.yaml        HSV thresholds per hold colour (ADR 006)
 │   │   ├── wall_grid.py             Bolt-hole detection, per-panel lattice fitting, grid IDs  F2.6–F2.8 (R2)
 │   │   ├── segmentation_sam.py      SAM implementation of Segmenter: tap → hold outline     F2.3, F2.9 (optional)
 │   │   ├── hold_inference.py        Holds from limb stops (outdoor / no hold map)          F2.10 (R2)
@@ -81,12 +83,12 @@ spotter/
 │   │
 │   ├── storage/                     Persistence and access control
 │   │   ├── repository.py            Owner-scoped data access (SqlAccountRepository from stage 1)  F8.4
-│   │   ├── media_fs.py              Filesystem implementation of MediaStore (plain files in the prototype)
-│   │   └── metadata.py              Strip GPS/location metadata on upload                   F8.8
+│   │   ├── wall_repository.py       Owner-scoped walls, holds, problems (SqlWallRepository, stage 2)  F8.4
+│   │   └── media_fs.py              Filesystem implementation of MediaStore (plain files in the prototype)
 │   │
 │   ├── models/                      Database tables (SQLModel)
 │   │   ├── user.py                  User (email, units), Profile, BodyProfile, LoginSession (ADR 007)
-│   │   ├── wall.py                  Wall (scale, angle, each with source and confidence), Panel, GridPosition (ID, occupied or empty), Hold (linked to a GridPosition)
+│   │   ├── wall.py                  Wall (photo, scale, angle, each with a source), Hold, Problem, ProblemHold (ADR 008); Panel, GridPosition (R2)
 │   │   ├── attempt.py               Attempt (video metadata, never the video itself; kind: own or beta), BetaClimber (height, arm span, source, consent confirmed)
 │   │   ├── analysis.py              Analysis, Fault, Tip, TipRating
 │   │   └── plan.py                  Plan, Session, SessionLog
@@ -108,9 +110,11 @@ spotter/
 │   │
 │   └── static/
 │       ├── css/app.css
+│       ├── js/photo_point.js        Tap on the wall photo → 0-1 photo coordinates (shared by the editors, stage 2)
 │       ├── js/hold_editor.js        Tap to add/remove holds, mark start and top
 │       ├── js/grid_editor.js        Show grid overlay; add, remove, move or rename positions (R2)
 │       ├── js/scale_tool.js         Draw a reference line and enter its length; enter wall angle
+│       ├── js/submit_once.js        Forms marked data-submit-once are sent only once (no duplicate uploads)
 │       ├── js/video_tips.js         Jump the video to a tip's timestamp
 │       ├── js/video_sync.js         Play the user's attempt and a beta video side by side, synced by move (R2)
 │       └── vendor/htmx.min.js       Vendored, pinned version
@@ -172,8 +176,8 @@ flowchart TD
 |---|---|---|
 | `routes/` | `services/`, `schemas/`, `dependencies.py` | `models/`, `storage/`, `vision/` directly |
 | `services/` | `interfaces.py`, `vision/`, `schemas/`, `content/`, `exceptions.py` | `routes/`, FastAPI request objects |
-| `vision/` | `schemas/`, NumPy, OpenCV, SciPy, MediaPipe | `services/`, `storage/`, `models/`, anything HTTP or user-related |
-| `storage/` | `models/`, `interfaces.py`, `db.py` | `routes/`, `services/` |
+| `vision/` | `schemas/`, `exceptions.py`, NumPy, OpenCV, Pillow, SciPy, MediaPipe | `services/`, `storage/`, `models/`, anything HTTP or user-related |
+| `storage/` | `models/`, `interfaces.py`, `db.py`, `schemas/`, `exceptions.py` | `routes/`, `services/` |
 | `llm/` | `interfaces.py`, `schemas/`, `config.py`, provider SDKs | `services/`, `storage/`, `models/`, `routes/` |
 
 ## 3. Interfaces (Protocols)
@@ -216,6 +220,7 @@ Modules marked *(R2)* belong to requirements deferred to release 2. They are kep
 1. ~~`vision/` vs `services/`~~ **Resolved at the stage 0 kickoff:** the `vision/` and `storage/` packages are part of the baseline.
 2. Background job handling: FastAPI `BackgroundTasks` for the prototype ([tech stack](../architecture/tech_stack.md)); revisit if analyses need to survive a server restart.
 3. Release 2 additions (guided workouts, IRCRA tests and spot tests) will need new modules, e.g. `services/workout_runner.py`, `services/testing.py`, `content/tests/ircra.yaml`, and timer UI in `static/js/`. They aren't part of this baseline.
-4. Release 3 move feasibility checks will add `vision/feasibility.py` (IK + balance on top of `body_model.py`), possibly backed by MuJoCo/mink; not part of this baseline.
-5. The random workout generator (F6.6) should take its random source as an injected dependency, so tests can fix the seed and check results reproducibly.
-6. Settings in `.env.example`: `PORT`, `HOST`, `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL`, `SESSION_DAYS`, `SECURE_COOKIES`, `EVAL_DATA_DIR` (no `SECRET_KEY`: sessions are server-side, ADR 007); still to come for ADR 003 `LLM_PROVIDER` (`none` | `ollama` | `anthropic` | `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`.
+4. **Changed at the stage 2 kickoff (30 Nov 2026):** metadata stripping moved from `storage/metadata.py` to `vision/photos.py`, because `services/` may not import `storage/` and stripping is pure image processing; `storage/wall_repository.py` and `vision/hold_colours.yaml` added; `vision/` may import `exceptions.py` and Pillow, `storage/` may import `schemas/` and `exceptions.py` (as the stage 1 repository already did).
+5. Release 3 move feasibility checks will add `vision/feasibility.py` (IK + balance on top of `body_model.py`), possibly backed by MuJoCo/mink; not part of this baseline.
+6. The random workout generator (F6.6) should take its random source as an injected dependency, so tests can fix the seed and check results reproducibly.
+7. Settings in `.env.example`: `PORT`, `HOST`, `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL`, `SESSION_DAYS`, `SECURE_COOKIES`, `UPLOAD_MAX_MB`, `PHOTO_MAX_PX`, `EVAL_DATA_DIR` (no `SECRET_KEY`: sessions are server-side, ADR 007); still to come for ADR 003 `LLM_PROVIDER` (`none` | `ollama` | `anthropic` | `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`.

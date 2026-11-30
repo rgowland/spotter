@@ -4,7 +4,7 @@ Spotter turns a video of a bouldering attempt into prioritised movement tips and
 
 The current version is a **proof-of-principle prototype**: a local Python server with a web interface. A phone is used only as a camera, and all processing happens on your computer ([ADR 001](sys_eng/decisions/001-local-server-web-ui-for-prototype.md)).
 
-> **Status:** stage 1 (accounts and body profile) of the [implementation plan](sys_eng/implementation_plan.md): sign up, log in, set your wall, equipment, injuries and body measurements, and delete your account. Walls and problems arrive in stage 2. See the [user manual](docs/user_manual.md#what-you-can-do-now) for what works now.
+> **Status:** stage 2 (walls and problems) of the [implementation plan](sys_eng/implementation_plan.md): accounts and body profile, plus wall photos (location data stripped), colour hold detection, a hold editor with start and top holds, hand tagging for outdoor rock, and scale and angle. Video intake arrives in stage 3. See the [user manual](docs/user_manual.md#what-you-can-do-now) for what works now.
 
 > **Prototype security:** the prototype has basic accounts but no encryption or TLS. Run it only on a trusted machine, never on the internet, and only with data from consenting test climbers ([ADR 002](sys_eng/decisions/002-accounts-and-phased-security.md)).
 
@@ -55,6 +55,7 @@ Settings are read from `.env`; nothing is hard-coded. `.env.example` lists what 
 | `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL` | Where the database, uploads and logs go; log detail | Available |
 | `EVAL_DATA_DIR` | Folder outside the repo holding evaluation videos (developers only) | Available |
 | `SESSION_DAYS`, `SECURE_COOKIES` | How long a login lasts (default 14 days); set `SECURE_COOKIES=true` once the app is served over HTTPS | Available |
+| `UPLOAD_MAX_MB`, `PHOTO_MAX_PX` | Largest upload accepted (default 25 MB); longest side of stored wall photos (default 2400 px) | Available |
 | `LLM_PROVIDER` (`none` · `ollama` · `anthropic` · `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY` | Optional language model; `none` uses the built-in templates | `LLM_PROVIDER` available (default `none`); the rest when LLM features land (stage 5 onwards) |
 
 ### Running the app

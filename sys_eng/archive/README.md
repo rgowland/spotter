@@ -5,3 +5,4 @@ Completed stages, one file per version ([Developer's Guide §9.1](../developers_
 | Version | Stage | Completed | File |
 |---|---|---|---|
 | v0.0 | 0 — Foundations | 29 Nov 2026 | [v0.0.md](v0.0.md) |
+| v0.1 | 1 — Accounts and body profile | 30 Nov 2026 | [v0.1.md](v0.1.md) |

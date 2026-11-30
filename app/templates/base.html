@@ -6,12 +6,14 @@
   <title>{% block title %}Spotter{% endblock %}</title>
   <link rel="stylesheet" href="{{ url_for('static', path='css/app.css') }}">
   <script src="{{ url_for('static', path='vendor/htmx.min.js') }}" defer></script>
+  <script src="{{ url_for('static', path='js/submit_once.js') }}" defer></script>
 </head>
 <body>
   <header class="site-header">
     <a class="brand" href="/">Spotter</a>
     <nav aria-label="Account">
       {% if user %}
+        <a href="/walls">Walls</a>
         <a href="/account">My account</a>
         <form method="post" action="/logout" class="inline-form">
           <button type="submit" class="link-button">Log out</button>

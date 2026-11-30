@@ -60,6 +60,20 @@ def kg_to_pounds(kg: float) -> float:
     return round(kg / KG_PER_POUND, 1)
 
 
+def length_to_metres(value: float, units: UnitSystem) -> float:
+    """Convert a short length entered in the user's units to metres.
+
+    Args:
+        value: Centimetres (metric) or inches (imperial).
+        units: The user's unit system.
+
+    Returns:
+        The length in metres.
+    """
+    cm = value if units is UnitSystem.METRIC else value * CM_PER_INCH
+    return cm / 100
+
+
 def to_metric(entered: BodyMeasurementsInput) -> BodyMeasurements:
     """Turn measurements entered in either unit system into stored metric values.
 

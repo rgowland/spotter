@@ -26,4 +26,14 @@ See [`_example.json`](labels/_example.json). In short: holds in normalised wall-
 uv run python -c "from pathlib import Path; from evaluation.schema import load_label; print(load_label(Path('evaluation/labels/_example.json')).video_file)"
 ```
 
-The evaluation script (`evaluate.py`) arrives in stage 4.
+## Hold detection (stage 2)
+
+Wall-photo labels live in `evaluation/labels/walls/`, one JSON file per photo and hold colour ([`_example.json`](labels/walls/_example.json), schema `WallPhotoLabel`). Each lists the centre of **every** hold of that colour visible in the photo, in 0–1 photo coordinates. Photos go under `EVAL_DATA_DIR` (e.g. `walls/gym-a-red-v3.jpg`) and shouldn't show people.
+
+```bash
+uv run python -m evaluation.hold_detection
+```
+
+This prints a table per photo: holds labelled, found, matched, missed, false positives, and **corrections** (missed + false positives: the taps a user would need in the hold editor), plus overall recall. Record the results in the stage archive whenever detection or `app/vision/hold_colours.yaml` changes.
+
+The video evaluation script (`evaluate.py`) arrives in stage 4.

@@ -1,0 +1,11 @@
+{% from "walls/_photo.html" import photo_svg %}
+<div id="editor">
+  {{ photo_svg(wall, holds, "hold-editor", "/problems/" ~ problem.id ~ "/holds") }}
+  <p class="editor-summary" aria-live="polite">
+    {{ summary.holds }} holds · {{ summary.starts }} start · {{ summary.tops }} top ·
+    {% if summary.ready %}<strong>Ready for analysis</strong>{% else %}Mark at least one start hold and one top hold{% endif %}
+  </p>
+  {% if problem.detected_count %}
+  <p class="hint">Detection found {{ problem.detected_count }} holds; you made {{ problem.corrections }} corrections.</p>
+  {% endif %}
+</div>

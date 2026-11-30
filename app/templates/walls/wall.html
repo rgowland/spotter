@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "walls/_photo.html" import photo_svg %}
+{% block title %}{{ wall.name }} · Spotter{% endblock %}
+{% block content %}
+<p><a href="/walls">← Your walls</a></p>
+<h1>{{ wall.name }}</h1>
+<p class="hint">{{ wall.kind | label }} wall</p>
+{% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
+{% include "auth/_errors.html" %}
+
+{{ photo_svg(wall, holds, "scale-tool") }}
+
+<section aria-labelledby="problems-heading" class="card">
+  <h2 id="problems-heading">Problems</h2>
+  {% if problems %}
+  <ul class="problem-list">
+    {% for problem, summary in problems %}
+    <li>
+      <a href="/problems/{{ problem.id }}">{{ problem.name }}</a>
+      <span class="hint">{{ problem.colour | label if problem.colour else "Tagged by hand" }} · {{ summary.holds }} holds ·
+        {% if summary.ready %}ready{% else %}needs start and top{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No problems on this wall yet.</p>
+  {% endif %}
+  <form method="post" action="/walls/{{ wall.id }}/problems" class="stack" data-submit-once>
+    <label for="problem-name">New problem</label>
+    <input id="problem-name" name="name" type="text" maxlength="80" required placeholder="e.g. Red V3">
+    <label for="problem-colour">Hold colour</label>
+    <select id="problem-colour" name="colour">
+      <option value="" {% if wall.kind == "outdoor" %}selected{% endif %}>No colour: tag holds by hand</option>
+      {% for colour in colours %}
+      <option value="{{ colour.value }}">{{ colour.value | label }}</option>
+      {% endfor %}
+    </select>
+    <button type="submit">Create problem</button>
+  </form>
+</section>
+
+<section aria-labelledby="scale-heading" class="card">
+  <h2 id="scale-heading">Scale</h2>
+  {% if wall.px_per_m %}
+  <p>1 m ≈ {{ wall.px_per_m | round | int }} px <span class="hint">(from a reference line of {{ '%.2f' | format(wall.scale_length_m) }} m)</span></p>
+  {% else %}
+  <p>Not set yet.</p>
+  {% endif %}
+  <form method="post" action="/walls/{{ wall.id }}/scale" class="stack" id="scale-form">
+    <p class="hint" id="scale-status" aria-live="polite">Tap both ends of something of known length on the photo.</p>
+    {% for name in ("x1", "y1", "x2", "y2") %}<input type="hidden" name="{{ name }}" value="">{% endfor %}
+    <label for="scale-length">Its real length ({{ "cm" if units.value == "metric" else "inches" }})</label>
+    <input id="scale-length" name="length" type="number" step="any" min="1" required>
+    <button type="submit">Set scale</button>
+  </form>
+</section>
+
+<section aria-labelledby="angle-heading" class="card">
+  <h2 id="angle-heading">Wall angle</h2>
+  <p>{{ angle_text or "Not set yet." }}</p>
+  <form method="post" action="/walls/{{ wall.id }}/angle" class="stack">
+    <label for="angle">Degrees from vertical <span class="hint">0 vertical, positive overhang (e.g. 30), negative slab (e.g. −10)</span></label>
+    <input id="angle" name="angle_deg" type="number" step="any" min="-45" max="90" required value="{{ wall.angle_deg if wall.angle_deg is not none else '' }}">
+    <button type="submit">Set angle</button>
+  </form>
+</section>
+
+<section class="card danger" aria-labelledby="delete-wall-heading">
+  <h2 id="delete-wall-heading">Delete this wall</h2>
+  <p>Deletes the photo, its holds and every problem on it.</p>
+  <form method="post" action="/walls/{{ wall.id }}/delete" onsubmit="return confirm('Delete this wall and all its problems?')">
+    <button type="submit" class="danger-button">Delete wall</button>
+  </form>
+</section>
+<script src="{{ url_for('static', path='js/photo_point.js') }}" defer></script>
+<script src="{{ url_for('static', path='js/scale_tool.js') }}" defer></script>
+{% endblock %}

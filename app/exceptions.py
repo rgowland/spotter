@@ -27,3 +27,19 @@ class MediaNotFound(SpotterError):
 
 class InvalidMediaId(SpotterError):
     """A media ID is malformed (e.g. could escape the owner's folder)."""
+
+
+class WallNotFound(SpotterError):
+    """The owner has no wall with the given ID."""
+
+
+class ProblemNotFound(SpotterError):
+    """The owner has no problem with the given ID."""
+
+
+class HoldNotFound(SpotterError):
+    """The hold doesn't exist on the problem's wall."""
+
+
+class InvalidPhoto(SpotterError):
+    """An upload isn't a usable photo (wrong format, unreadable or too large)."""

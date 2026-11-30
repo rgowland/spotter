@@ -10,7 +10,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
-from app.models import BodyProfile, LoginSession, Profile, User
+from app.models import BodyProfile, Hold, LoginSession, Problem, Profile, User, Wall
+from app.schemas.wall import CandidateHold, HoldColour, HoldRole
 
 
 class AccountRepository(Protocol):
@@ -107,4 +108,84 @@ class MediaStore(Protocol):
 
     def list_ids(self, owner_id: int) -> Iterator[str]:
         """List the owner's media IDs."""
+        ...
+
+
+class WallRepository(Protocol):
+    """Stores walls, their holds and problems (ADR 008).
+
+    Every method takes the owner's ID; another owner's wall, hold or problem behaves as if
+    it doesn't exist (ADR 002).
+    """
+
+    def add_wall(self, wall: Wall) -> Wall:
+        """Store a new wall and return it with its ID."""
+        ...
+
+    def get_wall(self, owner_id: int, wall_id: int) -> Wall | None:
+        """Return the owner's wall, if any."""
+        ...
+
+    def list_walls(self, owner_id: int) -> list[Wall]:
+        """Return the owner's walls, newest first."""
+        ...
+
+    def save_wall(self, wall: Wall) -> None:
+        """Save changes to a wall the owner already has (no-op for another owner's wall)."""
+        ...
+
+    def delete_wall(self, owner_id: int, wall_id: int) -> None:
+        """Delete a wall with its holds and problems (no error if it doesn't exist)."""
+        ...
+
+    def add_holds(self, owner_id: int, wall_id: int, holds: list[Hold]) -> list[Hold]:
+        """Store holds on the owner's wall and return them with IDs."""
+        ...
+
+    def list_holds(self, owner_id: int, wall_id: int) -> list[Hold]:
+        """Return the holds on the owner's wall."""
+        ...
+
+    def delete_hold(self, owner_id: int, hold_id: int) -> None:
+        """Delete a hold and its links to problems (no error if it doesn't exist)."""
+        ...
+
+    def hold_in_use(self, owner_id: int, hold_id: int) -> bool:
+        """Whether any of the owner's problems uses the hold."""
+        ...
+
+    def add_problem(self, problem: Problem) -> Problem:
+        """Store a new problem and return it with its ID."""
+        ...
+
+    def get_problem(self, owner_id: int, problem_id: int) -> Problem | None:
+        """Return the owner's problem, if any."""
+        ...
+
+    def list_problems(self, owner_id: int, wall_id: int) -> list[Problem]:
+        """Return the problems on the owner's wall, oldest first."""
+        ...
+
+    def save_problem(self, problem: Problem) -> None:
+        """Save changes to a problem the owner already has."""
+        ...
+
+    def delete_problem(self, owner_id: int, problem_id: int) -> None:
+        """Delete a problem and its hold links (no error if it doesn't exist)."""
+        ...
+
+    def problem_roles(self, owner_id: int, problem_id: int) -> dict[int, HoldRole]:
+        """Return each hold in the problem with its role."""
+        ...
+
+    def set_role(self, owner_id: int, problem_id: int, hold_id: int, role: HoldRole | None) -> None:
+        """Put a hold in the problem with a role, or take it out (None)."""
+        ...
+
+
+class HoldDetector(Protocol):
+    """Finds holds of a chosen colour in a wall photo (F2.2, ADR 006)."""
+
+    def detect(self, image_path: Path, colour: HoldColour) -> list[CandidateHold]:
+        """Return candidate holds with centres and outlines in 0-1 photo coordinates."""
         ...
