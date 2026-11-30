@@ -1,0 +1,9 @@
+{#- Processing status of an attempt; polled by HTMX while processing (ADR 010). -#}
+<div id="attempt-status" data-status="{{ attempt.status }}" aria-live="polite"
+     {%- if attempt.status == statuses.PROCESSING %} hx-get="/attempts/{{ attempt.id }}/status" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>
+  {%- if attempt.status == statuses.PROCESSING %}
+  <p class="notice">Processing the video: converting it, checking its quality and finding the wall's holds. This page updates by itself.</p>
+  {%- elif attempt.status == statuses.FAILED %}
+  <p class="error-box">{{ attempt.status_message or "This video couldn't be processed." }}</p>
+  {%- endif %}
+</div>

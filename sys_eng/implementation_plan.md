@@ -114,22 +114,29 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 ### Stage 3 — Video intake (v0.3)
 
-**Goal:** attempt videos can be uploaded, played in the browser, checked for quality and linked to their problem.
+**Goal:** walls are measured in their own plane and home walls work, then attempt videos can be uploaded, played in the browser, checked for quality and linked to their problem.
+
+Stage 3 has two parts, built in this order: **wall sections and detection** (added 30 Nov 2026 after testing stage 2 on real home-wall photos), then **video intake**.
 
 | Area | Work |
 |---|---|
-| Requirements | REQ-VID-001 (browser upload; written filming guidance instead of an in-camera frame), REQ-VID-008, REQ-VID-009 |
-| Functions | F3.1 (guidance page), F3.2, F3.3, F3.4, F8.3, F8.8 |
-| Build | Upload with ffmpeg conversion to H.264 MP4 and a fixed frame rate; quality checks (climber in frame, lighting, camera movement); registering wall holds into the video frames; filming guidance page; delete a video and everything derived from it; analysis runs as a background job with a status display |
-| User manual | How to film an attempt (distance, angle, whole problem in view), uploading, what quality warnings mean, deleting videos |
+| Requirements | REQ-WALL-007, REQ-WALL-008; REQ-VID-001 (browser upload; written filming guidance instead of an in-camera frame), REQ-VID-008, REQ-VID-009 |
+| Functions | F2.14, F2.15; F3.1 (guidance page), F3.2, F3.3, F3.4, F8.3, F8.8 |
+| Decisions | ADR (amends ADR 008): how holds and scale are stored once walls have sections: photo coordinates plus each section's perspective correction, or flattened coordinates. Wall-section corners optionally carry the section's real width and height as a scale source |
+| Build: walls | Wall-section tool (tap four corners per flat section; one perspective correction per section); hold detection only inside sections; colour-blind "find all holds" detector for home walls behind `HoldDetector`; the editor and scale tool working with sections |
+| Build: video | Upload with ffmpeg conversion to H.264 MP4 and a fixed frame rate; quality checks (climber in frame, lighting, camera movement); registering wall holds into the video frames; filming guidance page; delete a video and everything derived from it; analysis runs as a background job with a status display |
+| Evaluate | Hold detection on labelled home-wall photos with sections, against the stage 2 results (share of holds found, corrections) |
+| User manual | Marking wall sections; finding every hold on a home wall; how to film an attempt (distance, angle, whole problem in view), uploading, what quality warnings mean, deleting videos |
 
 **Try it:**
+- Upload a photo of a home wall taken at an angle, tap the corners of each flat section, and see it straightened.
+- On a home wall, find all holds and check that nothing outside the wall (brick, sky, grass) is picked up.
 - Upload an iPhone `.mov` and check that it plays in the browser.
 - Upload a dark or badly framed video and read the quality warning.
 - Open a video and see the problem's holds drawn in the right places on the video.
 - Delete a video and check that it's gone from your list.
 
-**Exit:** acceptance tests pass; registration checked on the test videos.
+**Exit:** acceptance tests pass; home-wall detection results recorded; registration checked on the test videos.
 
 ### Stage 4 — Pose and movement (v0.4)
 
@@ -200,16 +207,18 @@ Every stage runs the same steps. Only what's specific to each stage is listed in
 
 | Area | Work |
 |---|---|
-| Requirements | REQ-PLAN-005, REQ-LOG-002, REQ-WALL-003; REQ-WALL-006 automatic estimates (optional) |
-| Functions | F6.6, F7.3, F2.5; F2.11–F2.12 automatic (optional) |
-| Build | Workouts generated when the session starts, from current focuses (seeded random source); comparing tips across attempts on the same problem; saving a home wall for reuse. Optional: automatic scale and angle estimates (bolt spacing, body, edge lines) alongside the manual path; LLM "why this workout" explanation; tap-to-outline holds with SAM behind `Segmenter` |
+| Requirements | REQ-PLAN-005, REQ-LOG-002, REQ-WALL-003, REQ-WALL-009, REQ-WALL-010; REQ-WALL-006 automatic estimates (optional) |
+| Functions | F6.6, F7.3, F2.5, F2.16, F2.17; F2.11–F2.12 automatic (optional) |
+| Build | Workouts generated when the session starts, from current focuses (seeded random source); comparing tips across attempts on the same problem; saving a home wall for reuse; saved personal scale references (e.g. a water bottle) to pick in the scale tool; setting the detection colour by tapping a hold or with a colour picker. Optional: finding a saved reference in the photo automatically; automatic scale and angle estimates (bolt spacing, body, edge lines) alongside the manual path; LLM "why this workout" explanation; tap-to-outline holds with SAM behind `Segmenter` |
 | Evaluate | If automatic scale is built: scale error against walls of known size |
-| User manual | Fresh workouts, comparing attempts, saving your home wall (and automatic scale, if built) |
+| User manual | Fresh workouts, comparing attempts, saving your home wall, saved scale references, picking a colour from a hold (and automatic scale, if built) |
 
 **Try it:**
 - Open the same planned session twice (on different days or after resetting it) and see different exercises matching the same focus.
 - Upload a second attempt on a problem and see which tips have improved.
 - Save your home wall, then start a new analysis on it without re-taking the photo.
+- Save your water bottle as a scale reference, stand it against a new wall, and set the scale by picking it.
+- Tap a teal hold to set a problem's colour and see its holds detected.
 
 ### Stage 8 — Private beta readiness (v0.8)
 
@@ -249,7 +258,7 @@ REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007 and REQ-WALL-004 were moved 
 | Requirements | REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007, REQ-WALL-004 |
 | Functions | F1.10–F1.11 (photo), F4.7, F2.10, F3.5, F3.6, F4.8, F5.6, F5.7, F2.6–F2.8 |
 | Build | Body proportions from a calibration photo; muscle engagement estimate feeding plan focuses; video stabilisation and holds inferred from limb stops (outdoor); problem beta (upload with consent confirmation, analysis with the beta climber's proportions, move matching by holds, reach check against the user's body model, side-by-side playback); bolt-hole grid with IDs and grid editor. Build body proportions before problem beta |
-| Evaluate | Inferred holds against hand-tagged ones; muscle estimates reviewed by coaches (optionally checked offline with OpenSim); beta reach labels checked with pairs of climbers of different heights on the same problem; grid detection on real walls |
+| Evaluate | Inferred holds against hand-tagged ones; muscle estimates reviewed by coaches (optionally checked offline with OpenSim); beta reach labels checked with pairs of climbers of different heights on the same problem; grid detection on real walls, checking the grid is the T-nuts the holds are bolted to and not plank screws (spike, 30 Nov 2026) |
 | User manual | Calibration photo, muscle engagement view, outdoor analysis without tagging, adding and comparing problem beta (including consent), wall grid and hold IDs |
 
 **Try it:**

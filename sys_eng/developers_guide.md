@@ -247,7 +247,8 @@ The default `uv run pytest` runs unit, integration and smoke; contract and e2e a
 - **One assertion concept per test**, with a name that says what it checks.
 - **No test-only code paths in production code.** If something needs a seam for testing, inject the dependency.
 - **LLM-dependent code** is tested with the fake `LanguageModel`, including the fallback path; real providers are exercised only in contract tests and evaluation runs.
-- **Computer-vision tests** use small, consented reference images and short clips stored as test fixtures (or generated synthetically), never real users' videos.
+- **Computer-vision tests** use small, consented reference images and short clips stored as test fixtures (or generated synthetically), never real users' videos. The synthetic home wall (`tests/images.py`) and attempt videos (`tests/videos.py`, rendered through ffmpeg with a known camera position) cover sections, every-hold detection, quality checks and registration.
+- **Video tests need ffmpeg** with `libx264` and `libx265` (the latter to fake iPhone HEVC videos), as on any normal ffmpeg install.
 - **End-to-end tests follow the stage's Try it scenarios** from the user manual, so the manual and the tests describe the same behaviour.
 
 ### Analysis accuracy
@@ -305,6 +306,8 @@ What becomes easier, harder or riskier as a result?
 - [006 — Colour segmentation for hold detection, with manual correction](decisions/006-hold-detection-colour-segmentation.md)
 - [007 — Email and password login, Argon2 hashing, server-side sessions](decisions/007-authentication-argon2-server-side-sessions.md)
 - [008 — Walls, holds and problems; photo handling; hold editor](decisions/008-walls-holds-problems-and-photo-handling.md)
+- [009 — Wall sections, perspective correction and finding every hold](decisions/009-wall-sections-perspective-and-finding-all-holds.md) (amends 008, extends 006)
+- [010 — Video intake: conversion, background jobs, quality checks and registration](decisions/010-video-intake-quality-checks-and-registration.md)
 
 **Still needed:** where processing runs for the MVP, key management, mobile framework and an IK/physics library. See the [tech stack](architecture/tech_stack.md#decisions-needed) and the [implementation plan](implementation_plan.md).
 

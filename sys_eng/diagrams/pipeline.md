@@ -1,8 +1,8 @@
 # Analysis Pipeline
 
-Status: **Draft** · Baselined at the stage 4 kickoff
+Status: **Partly baselined** · transcode, quality check and registration baselined at the stage 3 kickoff (30 Nov 2026, [ADR 010](../decisions/010-video-intake-quality-checks-and-registration.md)); the analysis steps at the stage 4 kickoff
 
-The analysis runs as a background job (`services/analysis.py`) when a video is uploaded and its quality check passes. It reads media only inside `MediaStore.open_for_analysis(...)` ([ADR 002](../decisions/002-accounts-and-phased-security.md)). Function IDs refer to the [functional breakdown](../architecture/functional_breakdown.md).
+Video intake (`services/attempts.py`, stage 3) runs as a background task when a video is uploaded: convert, sample frames, build the background frame (median of the samples, so no climber), check quality, register. The analysis (`services/analysis.py`, stage 4) runs afterwards when the quality check passes. It reads media only inside `MediaStore.open_for_analysis(...)` ([ADR 002](../decisions/002-accounts-and-phased-security.md)). Function IDs refer to the [functional breakdown](../architecture/functional_breakdown.md).
 
 ```mermaid
 flowchart TD
@@ -26,8 +26,9 @@ flowchart TD
 | Step | Input | Output | Stage |
 |---|---|---|---|
 | Transcode | Uploaded video | H.264 MP4 at a fixed frame rate | 3 |
-| Quality check | Video | Pass, or warning with reason | 3 |
-| Registration | Video, wall photo, hold map | Hold positions per frame | 3 |
+| Background frame | ~30 frames sampled evenly | Median frame: the wall without the climber | 3 |
+| Quality check | Samples, background frame | Issues with codes and reasons; blocking issues mark the video too poor to analyse | 3 |
+| Registration | Background frame, wall photo, sections | A homography (photo → video pixels) per section or for the whole photo, with inlier counts; manual corners as the fallback. The camera is assumed steady, so one registration covers every frame | 3 |
 | Pose, smoothing, sanity checks | Video | Smoothed keypoints with confidence | 4 |
 | Contacts, moves, metrics | Keypoints, holds, scale, angle, proportions | Contact timeline, moves, per-move metrics | 4 |
 | Faults, confidence, ranking, tips | Metrics | Up to 5 confident tips | 5 |

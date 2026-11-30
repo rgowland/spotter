@@ -1,6 +1,6 @@
 # Database Schema
 
-Status: **Partly baselined** · USER, PROFILE, BODY_PROFILE and LOGIN_SESSION baselined in stage 1 (29 Nov 2026); WALL, HOLD, PROBLEM and PROBLEM_HOLD at the stage 2 kickoff (30 Nov 2026, [ADR 008](../decisions/008-walls-holds-problems-and-photo-handling.md)); other tables stay draft until their stage
+Status: **Partly baselined** · USER, PROFILE, BODY_PROFILE and LOGIN_SESSION baselined in stage 1 (29 Nov 2026); WALL, HOLD, PROBLEM and PROBLEM_HOLD at the stage 2 kickoff (30 Nov 2026, [ADR 008](../decisions/008-walls-holds-problems-and-photo-handling.md)); WALL_SECTION and ATTEMPT at the stage 3 kickoff (30 Nov 2026, [ADR 009](../decisions/009-wall-sections-perspective-and-finding-all-holds.md), [ADR 010](../decisions/010-video-intake-quality-checks-and-registration.md)); other tables stay draft until their stage
 
 SQLite via SQLModel (`app/models/`). Every user-data table carries `owner_id`, and all access goes through the owner-scoped repository ([ADR 002](../decisions/002-accounts-and-phased-security.md)). Media files are stored by `MediaStore`; tables hold only their IDs and metadata.
 
@@ -11,6 +11,7 @@ erDiagram
     USER ||--o{ LOGIN_SESSION : has
     USER ||--o{ WALL : owns
     WALL ||--o{ HOLD : has
+    WALL ||--o{ WALL_SECTION : has
     WALL ||--o{ PROBLEM : has
     PROBLEM ||--o{ PROBLEM_HOLD : uses
     HOLD ||--o{ PROBLEM_HOLD : used_in
@@ -65,6 +66,15 @@ erDiagram
         string angle_source "user; later estimates"
         datetime created_at
     }
+    WALL_SECTION {
+        int id PK
+        int owner_id FK
+        int wall_id FK
+        int position "order on the wall"
+        json corners "[[x, y] x 4]: TL, TR, BR, BL, 0-1 photo coords"
+        float width_m "nullable: real size gives scale (section_size)"
+        float height_m "nullable"
+    }
     HOLD {
         int id PK
         int owner_id FK
@@ -95,9 +105,20 @@ erDiagram
         int id PK
         int owner_id FK
         int problem_id FK
-        string video_media_id
-        string quality_status
-        datetime uploaded_at
+        string status "processing, ready, failed"
+        string status_message "nullable: reason shown to the user"
+        string upload_media_id "nullable: original upload, deleted once processed"
+        string video_media_id "nullable until converted: H.264 MP4, no audio or metadata"
+        string frame_media_id "nullable: background frame JPEG (no climber)"
+        float duration_s "nullable"
+        float fps "nullable"
+        int width "nullable, px"
+        int height "nullable, px"
+        bool quality_ok "nullable: false = too poor to analyse"
+        json quality_issues "list of {code, message, blocking}"
+        json registration "nullable: {method, whole?, sections: {id: {h, inliers}}}"
+        string registration_message "nullable: why registration failed"
+        datetime created_at
     }
     ANALYSIS {
         int id PK
@@ -147,6 +168,6 @@ erDiagram
     }
 ```
 
-**Deletion:** deleting a wall deletes its holds, problems and their hold links (foreign-key cascades) and its photo via `MediaStore`; removing a hand-tagged hold from its last problem deletes the hold. Deleting an attempt deletes its analysis, faults, tips and ratings, and its video via `MediaStore`; deleting a user deletes every row with their `owner_id` and all their media (REQ-ACC-004).
+**Deletion:** deleting a wall deletes its holds, problems and their hold links (foreign-key cascades) and its photo via `MediaStore`; removing a hand-tagged hold from its last problem deletes the hold. Deleting a wall or problem also deletes its attempts' videos and background frames via `MediaStore`. Deleting an attempt deletes its analysis, faults, tips and ratings, and its video and background frame via `MediaStore`; deleting a user deletes every row with their `owner_id` and all their media (REQ-ACC-004).
 
 **Not yet modelled:** release 2 tables (grid positions, beta climbers, test results); keypoint storage (likely a media file per analysis rather than rows), to be decided in stage 4.

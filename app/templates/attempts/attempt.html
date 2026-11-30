@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% set attempt = view.attempt %}
+{% block title %}Attempt on {{ view.problem.name }} · Spotter{% endblock %}
+{% block content %}
+<p><a href="/problems/{{ view.problem.id }}">← {{ view.problem.name }}</a></p>
+<h1>Attempt on {{ view.problem.name }}</h1>
+<p class="hint">Uploaded {{ attempt.created_at.strftime("%d %b %Y, %H:%M") }}{% if attempt.duration_s %} · {{ "%.1f" | format(attempt.duration_s) }} s{% endif %}</p>
+
+{% include "attempts/_status.html" %}
+
+{% if attempt.status == statuses.READY %}
+<div class="video-stage" data-registration="{{ view.registration or 'none' }}" style="aspect-ratio: {{ attempt.width }} / {{ attempt.height }}">
+  <video controls playsinline preload="metadata" src="/attempts/{{ attempt.id }}/video" aria-label="Video of the attempt"></video>
+  <svg class="video-overlay" viewBox="0 0 {{ attempt.width }} {{ attempt.height }}" aria-hidden="true">
+    {%- set r = [attempt.width, attempt.height] | max * 0.014 %}
+    {%- for hold in view.holds %}
+    <g class="video-hold role-{{ hold.role }}" data-hold-id="{{ hold.id }}" data-x="{{ '%.4f' | format(hold.x) }}" data-y="{{ '%.4f' | format(hold.y) }}">
+      <circle cx="{{ '%.1f' | format(hold.x * attempt.width) }}" cy="{{ '%.1f' | format(hold.y * attempt.height) }}" r="{{ '%.1f' | format(r) }}"></circle>
+    </g>
+    {%- endfor %}
+  </svg>
+</div>
+<p class="hint">
+  {%- if view.registration == "features" %}The problem's holds were matched onto the video automatically.
+  {%- elif view.registration == "manual" %}The problem's holds were placed on the video from the corners you tapped.
+  {%- else %}The problem's holds aren't on the video yet.{% endif %}
+  {%- if view.holds %} Circles show the {{ view.holds | length }} holds of this problem.{% endif %}
+</p>
+
+<section class="card" aria-labelledby="quality-heading">
+  <h2 id="quality-heading">Video quality</h2>
+  {% if attempt.quality_ok %}
+  <p><strong>Good enough to analyse.</strong></p>
+  {% else %}
+  <p><strong>Too poor to analyse.</strong> You can still watch it, but Spotter won't analyse it.</p>
+  {% endif %}
+  {% if view.issues %}
+  <ul class="quality-list">
+    {% for issue in view.issues %}
+    <li class="quality-issue" data-code="{{ issue.code.value }}" data-blocking="{{ 'true' if issue.blocking else 'false' }}">{{ issue.message }}</li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  <p class="hint"><a href="/guide/filming">How to film an attempt</a></p>
+</section>
+
+{% if not view.registration or view.manual_section_id %}
+<section class="card" aria-labelledby="match-heading">
+  <h2 id="match-heading">Match the wall to the video</h2>
+  {% if attempt.registration_message %}<p>{{ attempt.registration_message }}</p>{% endif %}
+  {% if view.manual_section_id %}
+  {% set number = view.section_numbers[view.manual_section_id] %}
+  <p>Tap the four corners of <strong>section {{ number }}</strong> on this picture of the wall: the same corners you marked on the wall photo.</p>
+  <svg class="wall-photo section-tool" viewBox="0 0 {{ attempt.width }} {{ attempt.height }}" data-section-form="corner-form" data-manual-section="{{ view.manual_section_id }}" role="img" aria-label="The wall in the video, without the climber">
+    <image href="/attempts/{{ attempt.id }}/frame" x="0" y="0" width="{{ attempt.width }}" height="{{ attempt.height }}"></image>
+  </svg>
+  <form method="post" action="/attempts/{{ attempt.id }}/sections/{{ view.manual_section_id }}/corners" class="stack" id="corner-form" data-status="corner-status" data-submit-once>
+    <p class="hint" id="corner-status" aria-live="polite">Tap the first corner.</p>
+    {% for name in ("x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4") %}<input type="hidden" name="{{ name }}" value="">{% endfor %}
+    <button type="submit">Save corners</button>
+  </form>
+  {% else %}
+  <p>Mark the wall's sections on the <a href="/walls/{{ view.wall.id }}">wall page</a>, then you can match them to the video by hand.</p>
+  {% endif %}
+</section>
+{% endif %}
+{% endif %}
+
+<section class="card danger" aria-labelledby="delete-attempt-heading">
+  <h2 id="delete-attempt-heading">Delete this attempt</h2>
+  <p>Deletes the video and everything worked out from it.</p>
+  <form method="post" action="/attempts/{{ attempt.id }}/delete" onsubmit="return confirm('Delete this attempt and its video?')">
+    <button type="submit" class="danger-button">Delete attempt</button>
+  </form>
+</section>
+<script src="{{ url_for('static', path='js/photo_point.js') }}" defer></script>
+<script src="{{ url_for('static', path='js/section_tool.js') }}" defer></script>
+{% endblock %}

@@ -8,7 +8,45 @@
 {% if saved %}<p class="notice" role="status">Saved.</p>{% endif %}
 {% include "auth/_errors.html" %}
 
-{{ photo_svg(wall, holds, "scale-tool") }}
+<fieldset class="mode-picker tap-mode">
+  <legend>Tap the photo to</legend>
+  <label class="choice"><input type="radio" name="tap-mode" value="scale" checked> Draw a scale line</label>
+  <label class="choice"><input type="radio" name="tap-mode" value="section"> Mark a wall section</label>
+</fieldset>
+{{ photo_svg(wall, holds, "scale-tool section-tool", sections=sections) }}
+
+<section aria-labelledby="sections-heading" class="card">
+  <h2 id="sections-heading">Wall sections</h2>
+  <p class="hint">Mark each flat part of the wall by tapping its four corners. Spotter straightens each section so positions and distances are true, and ignores anything outside them (brick, sky, people) when finding holds.</p>
+  {% if sections %}
+  <ul class="section-list">
+    {% for section in sections %}
+    <li data-section-id="{{ section.id }}">
+      <span>Section {{ section.number }}{% if section.width_m %} · {{ format_size(section.width_m, section.height_m, units) }}{% endif %}</span>
+      <a href="/walls/{{ wall.id }}/sections/{{ section.id }}/flat" target="_blank" rel="noopener">View straightened</a>
+      <form method="post" action="/walls/{{ wall.id }}/sections/{{ section.id }}/delete" class="inline-form">
+        <button type="submit" class="link-button">Delete</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No sections yet: detection looks at the whole photo.</p>
+  {% endif %}
+  <form method="post" action="/walls/{{ wall.id }}/sections" class="stack" id="section-form" data-submit-once>
+    <p class="hint" id="section-status" aria-live="polite">Choose “Mark a wall section” above, then tap the section's four corners.</p>
+    {% for name in ("x1", "y1", "x2", "y2", "x3", "y3", "x4", "y4") %}<input type="hidden" name="{{ name }}" value="">{% endfor %}
+    {% set unit = "cm" if units.value == "metric" else "inches" %}
+    <div class="size-fields">
+      <label for="section-width">Real width ({{ unit }}) <span class="hint">optional</span></label>
+      <input id="section-width" name="width" type="number" step="any" min="1">
+      <label for="section-height">Real height ({{ unit }}) <span class="hint">optional</span></label>
+      <input id="section-height" name="height" type="number" step="any" min="1">
+    </div>
+    <p class="hint">With its real size, distances on the section are measured in metres.</p>
+    <button type="submit">Add section</button>
+  </form>
+</section>
 
 <section aria-labelledby="problems-heading" class="card">
   <h2 id="problems-heading">Problems</h2>
@@ -17,7 +55,7 @@
     {% for problem, summary in problems %}
     <li>
       <a href="/problems/{{ problem.id }}">{{ problem.name }}</a>
-      <span class="hint">{{ problem.colour | label if problem.colour else "Tagged by hand" }} · {{ summary.holds }} holds ·
+      <span class="hint">{{ problem.colour | label if problem.colour else ("Tagged by hand" if wall.kind == "outdoor" else "Any colour") }} · {{ summary.holds }} holds ·
         {% if summary.ready %}ready{% else %}needs start and top{% endif %}</span>
     </li>
     {% endfor %}
@@ -30,7 +68,7 @@
     <input id="problem-name" name="name" type="text" maxlength="80" required placeholder="e.g. Red V3">
     <label for="problem-colour">Hold colour</label>
     <select id="problem-colour" name="colour">
-      <option value="" {% if wall.kind == "outdoor" %}selected{% endif %}>No colour: tag holds by hand</option>
+      <option value="" {% if wall.kind != "gym" %}selected{% endif %}>{% if wall.kind == "outdoor" %}No colour: tag holds by hand{% else %}Any colour: find every hold{% endif %}</option>
       {% for colour in colours %}
       <option value="{{ colour.value }}">{{ colour.value | label }}</option>
       {% endfor %}
@@ -74,4 +112,5 @@
 </section>
 <script src="{{ url_for('static', path='js/photo_point.js') }}" defer></script>
 <script src="{{ url_for('static', path='js/scale_tool.js') }}" defer></script>
+<script src="{{ url_for('static', path='js/section_tool.js') }}" defer></script>
 {% endblock %}

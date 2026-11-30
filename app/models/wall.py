@@ -1,4 +1,4 @@
-"""Wall, hold, problem and problem-hold tables (ADR 008)."""
+"""Wall, section, hold, problem and problem-hold tables (ADR 008, ADR 009)."""
 
 from datetime import UTC, datetime
 
@@ -27,6 +27,20 @@ class Wall(SQLModel, table=True):
     angle_deg: float | None = None
     angle_source: str | None = None
     created_at: datetime = Field(default_factory=_utcnow)
+
+
+class WallSection(SQLModel, table=True):
+    """A flat part of a wall, marked by four corners on the photo (ADR 009)."""
+
+    __tablename__ = "wall_section"
+
+    id: int | None = Field(default=None, primary_key=True)
+    owner_id: int = Field(foreign_key="user.id", index=True, ondelete="CASCADE")
+    wall_id: int = Field(foreign_key="wall.id", index=True, ondelete="CASCADE")
+    position: int = 0
+    corners: list[list[float]] = Field(sa_column=Column(JSON, nullable=False))
+    width_m: float | None = None
+    height_m: float | None = None
 
 
 class Hold(SQLModel, table=True):

@@ -157,14 +157,20 @@ def load_label(path: Path) -> VideoLabel:
 
 
 class WallPhotoLabel(_Strict):
-    """Ground truth for hold detection on one wall photo (stage 2).
+    """Ground truth for hold detection on one wall photo (stages 2-3).
 
     Wall photos shouldn't show people; if one does, crop it or don't use it.
     """
 
     photo_file: str = Field(min_length=1, description="Path relative to EVAL_DATA_DIR")
     wall_type: WallType
-    colour: str = Field(min_length=1, description="Hold colour, as named in the app")
+    colour: str = Field(
+        min_length=1, description='Hold colour, as named in the app, or "any" for every hold'
+    )
+    sections: list[list[tuple[float, float]]] = Field(
+        default_factory=list,
+        description="Optional wall sections: four corners each, 0-1 photo coordinates (ADR 009)",
+    )
     holds: list[HoldLabel] = Field(min_length=1)
     notes: str = ""
 

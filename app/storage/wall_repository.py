@@ -4,7 +4,7 @@ from sqlalchemy import Engine
 from sqlmodel import Session, col, delete, select
 
 from app.exceptions import HoldNotFound, ProblemNotFound, WallNotFound
-from app.models import Hold, Problem, ProblemHold, Wall
+from app.models import Hold, Problem, ProblemHold, Wall, WallSection
 from app.schemas.wall import HoldRole
 
 
@@ -89,6 +89,61 @@ class SqlWallRepository:
         with Session(self._engine) as session:
             session.exec(
                 delete(Wall).where(col(Wall.id) == wall_id, col(Wall.owner_id) == owner_id)
+            )
+            session.commit()
+
+    # --- sections ----------------------------------------------------------------------------
+
+    def add_section(self, section: WallSection) -> WallSection:
+        """Store a section on one of the owner's walls.
+
+        Args:
+            section: The section, including owner_id and wall_id.
+
+        Returns:
+            The section with its ID.
+
+        Raises:
+            WallNotFound: If the owner has no such wall.
+        """
+        with Session(self._engine) as session:
+            if _owned(session, Wall, section.owner_id, section.wall_id) is None:
+                raise WallNotFound(section.wall_id)
+            session.add(section)
+            session.commit()
+            session.refresh(section)
+            return section
+
+    def list_sections(self, owner_id: int, wall_id: int) -> list[WallSection]:
+        """Return the sections of one of the owner's walls, in order.
+
+        Args:
+            owner_id: The owner's ID.
+            wall_id: The wall's ID.
+
+        Returns:
+            The sections.
+        """
+        with Session(self._engine) as session:
+            statement = (
+                select(WallSection)
+                .where(WallSection.owner_id == owner_id, WallSection.wall_id == wall_id)
+                .order_by(col(WallSection.position), col(WallSection.id))
+            )
+            return list(session.exec(statement))
+
+    def delete_section(self, owner_id: int, section_id: int) -> None:
+        """Delete one of the owner's sections.
+
+        Args:
+            owner_id: The owner's ID.
+            section_id: The section's ID.
+        """
+        with Session(self._engine) as session:
+            session.exec(
+                delete(WallSection).where(
+                    col(WallSection.id) == section_id, col(WallSection.owner_id) == owner_id
+                )
             )
             session.commit()
 
@@ -299,7 +354,7 @@ class SqlWallRepository:
             session.commit()
 
 
-def _owned[T: (Wall, Hold, Problem)](
+def _owned[T: (Wall, Hold, Problem, WallSection)](
     session: Session, table: type[T], owner_id: int, row_id: int
 ) -> T | None:
     row = session.get(table, row_id)

@@ -47,6 +47,11 @@ class Settings(BaseSettings):
     secure_cookies: bool = False
     photo_max_px: int = Field(default=2400, ge=400, le=8000)
     upload_max_mb: int = Field(default=25, ge=1, le=500)
+    ffmpeg_path: str = "ffmpeg"
+    video_upload_max_mb: int = Field(default=500, ge=1, le=4000)
+    video_max_seconds: int = Field(default=180, ge=1, le=1800)
+    video_fps: int = Field(default=30, ge=10, le=60)
+    video_max_px: int = Field(default=1280, ge=320, le=3840)
 
     @property
     def media_dir(self) -> Path:

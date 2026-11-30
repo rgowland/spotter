@@ -10,6 +10,7 @@ from app.config import Settings
 from app.exceptions import NotAuthenticated
 from app.models import User
 from app.services.accounts import AccountService
+from app.services.attempts import AttemptService
 from app.services.walls import WallService
 
 SESSION_COOKIE = "spotter_session"
@@ -77,6 +78,19 @@ def get_wall_service(request: Request) -> WallService:
         The wall service.
     """
     service: WallService = request.app.state.wall_service
+    return service
+
+
+def get_attempt_service(request: Request) -> AttemptService:
+    """Provide the attempt service.
+
+    Args:
+        request: The current request.
+
+    Returns:
+        The attempt service.
+    """
+    service: AttemptService = request.app.state.attempt_service
     return service
 
 

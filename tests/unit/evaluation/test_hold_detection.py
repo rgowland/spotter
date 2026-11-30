@@ -6,10 +6,10 @@ from pathlib import Path
 import pytest
 
 from app.config import get_settings
-from app.vision.holds import ColourHoldDetector
+from app.vision.holds import PhotoHoldDetector
 from evaluation.hold_detection import evaluate_all, main, report
 from evaluation.schema import load_wall_label
-from tests.images import RED_HOLDS, wall_photo
+from tests.images import HOME_HOLDS, HOME_SECTION, RED_HOLDS, home_wall_photo, wall_photo
 
 
 @pytest.fixture
@@ -36,13 +36,13 @@ def test_example_label_is_valid() -> None:
 
 
 def test_results_count_matches_misses_and_corrections(dirs: tuple[Path, Path]) -> None:
-    [result] = evaluate_all(ColourHoldDetector(), *dirs)
+    [result] = evaluate_all(PhotoHoldDetector(), *dirs)
     assert (result.matched, result.missed, result.false_positives) == (5, 1, 0)
     assert result.corrections == 1 and result.recall == pytest.approx(5 / 6)
 
 
 def test_report_has_a_total_row(dirs: tuple[Path, Path]) -> None:
-    text = report(evaluate_all(ColourHoldDetector(), *dirs))
+    text = report(evaluate_all(PhotoHoldDetector(), *dirs))
     assert "| **Total** | 6 | 5 | 5 | 1 | 0 | 1 |" in text and "Recall 83%" in text
 
 
@@ -67,3 +67,25 @@ def test_main_without_data_dir_fails(monkeypatch: pytest.MonkeyPatch, tmp_path: 
         assert main(["--labels", str(tmp_path)]) == 1
     finally:
         get_settings.cache_clear()
+
+
+def test_home_example_label_is_valid() -> None:
+    label = load_wall_label(Path("evaluation/labels/walls/_example_home.json"))
+    assert label.colour == "any" and len(label.sections) == 1
+
+
+def test_every_hold_labels_with_sections_are_evaluated(tmp_path: Path) -> None:
+    labels, data = tmp_path / "labels", tmp_path / "data"
+    labels.mkdir()
+    (data / "walls").mkdir(parents=True)
+    (data / "walls" / "home.jpg").write_bytes(home_wall_photo())
+    label = {
+        "photo_file": "walls/home.jpg",
+        "wall_type": "home",
+        "colour": "any",
+        "sections": [list(reversed(HOME_SECTION))],  # any corner order, as in the app
+        "holds": [{"id": f"h{i}", "x": x, "y": y} for i, (x, y) in enumerate(HOME_HOLDS)],
+    }
+    (labels / "home.json").write_text(json.dumps(label))
+    [result] = evaluate_all(PhotoHoldDetector(), labels, data)
+    assert (result.matched, result.false_positives) == (len(HOME_HOLDS), 0)

@@ -55,6 +55,10 @@ flowchart LR
     F2 --> F2_11[F2.11 Estimate scale]
     F2 --> F2_12[F2.12 Estimate wall angle]
     F2 --> F2_13[F2.13 Correct scale and angle]
+    F2 --> F2_14[F2.14 Mark wall sections and correct perspective]
+    F2 --> F2_15[F2.15 Detect all holds]
+    F2 --> F2_16[F2.16 Sample hold colour]
+    F2 --> F2_17[F2.17 Manage saved scale references]
 
     F3 --> F3_1[F3.1 Guide filming]
     F3 --> F3_2[F3.2 Record or import video]
@@ -170,6 +174,10 @@ The calibration photo is personal data. It's processed locally and deleted once 
 | F2.11 | Estimate scale | Wall photo or video, available references (below) | Pixels-per-metre in the wall plane, with a confidence and the source used |
 | F2.12 | Estimate wall angle | Wall photo or video, wall type | Wall angle from vertical (e.g. 0° vertical, 30° overhang), with a confidence |
 | F2.13 | Correct scale and angle | Estimates, user input | Confirmed scale and angle; a user-drawn reference line of known length, or an entered angle, overrides estimates |
+| F2.14 | Mark wall sections and correct perspective | Wall photo, user taps (four corners per flat section) | One perspective correction (homography) per section; the sections also act as the wall outline for detection. One correction per flat section, not per photo, because wide-angle lenses bend straight lines across the frame |
+| F2.15 | Detect all holds | Wall image, wall sections | Candidate holds of any colour inside the sections (home walls), for the user to pick the problem's holds from |
+| F2.16 | Sample hold colour *(P1)* | Wall image, a tapped hold or a picked colour | A colour range for F2.2 sampled from the real hold under the photo's lighting; covers colours between the fixed ones (teal, salmon, pastels) |
+| F2.17 | Manage saved scale references *(P1)* | User's objects and their sizes | Named references (e.g. "my water bottle, 24 cm tall") to pick in the scale tool (F2.13) |
 
 **Scale and wall angle (F2.11–F2.13):** a single phone image has no built-in scale, so the system combines independent sources and shows which one it used:
 
@@ -179,6 +187,8 @@ The calibration photo is personal data. It's processed locally and deleted once 
 | Bolt-grid spacing (F2.7) with the known or entered hole spacing | Gym and home walls | Many walls use a regular spacing, but it varies, so the user confirms it |
 | The climber's own body, from confirmed proportions (F1.10–F1.11) and pose keypoints | All walls, including outdoor | The body is about 20–40 cm off the wall plane, so it slightly overstates the scale; use it as a cross-check or fallback |
 | Known standard dimensions (e.g. plywood panel size, system-board layouts) | Home walls, system boards (later) | |
+| A saved personal reference (F2.17), e.g. the user's water bottle | All walls | Must stand against the wall, in its plane, not in front of it; several references in one photo can be averaged |
+| The known width and height of a wall section (F2.14) | Home walls | Gives scale everywhere on the flattened section, not just near the reference |
 
 Wall angle matters for the physics (F4.7) and for faults like hips away from the wall. It can be estimated from wall-edge lines and vertical references in the photo, and from the direction the body hangs. But it's error-prone, so it is always shown for the user to confirm or enter. Outdoor rock has no single angle; there the user gives an overall angle, or angles per section.
 
@@ -193,6 +203,7 @@ Correction must always be offered before analysis (PRD non-functional requiremen
 Outdoor videos are usually hand-held, so the video is stabilised against the rock first (F3.5). Moves where a limb never stops (dynos, smears, campus moves) leave no inferable hold; those positions stay unknown and the related faults are not reported unless the user tags the hold.
 
 **Reference grid approach (F2.6–F2.8, to prototype):**
+- **Caution from a spike (30 Nov 2026):** on a real home wall the regular pattern visible in the photo was the screws fixing the planks, not T-nuts, and the holds didn't sit on it. A fitted grid must be checked against where the holds actually are before it is used for IDs or scale.
 - **Positions:** empty bolt holes (T-nuts) show as small dark circles in a regular pattern and can be found with blob or circle detection. Occupied positions are hidden under holds; their position is inferred from the hold and the lattice around it.
 - **Not necessarily rectangular:** any regular hole pattern, including staggered/offset rows, is a 2D lattice defined by two basis vectors that need not be at right angles. Each panel gets its own lattice, so walls with angled panels, kickers or different hole spacing are covered. A perspective correction (homography) per panel takes out the camera angle. Positions that fit no lattice (irregular drilling) get IDs by nearest-neighbour ordering, or by hand.
 - **IDs:** columns as letters and rows as numbers from a fixed corner (e.g. bottom left), with a panel prefix where there's more than one panel. Users can rename the origin, add or remove positions, and fix IDs.
@@ -320,8 +331,9 @@ Wall-plane distance (hips) is hard to get from a single 2D video; the prototype 
 | Feature | User-facing description | PRD requirements | Functions | Mockup screen | Priority |
 |---|---|---|---|---|---|
 | **FT-1 Onboarding** | Set up account, wall type, equipment, injuries and height (plus optional weight and arm span) before the first analysis | REQ-ACC-001, REQ-BODY-001 | F1.1–F1.4, F1.9 | *(not in mockup)* | P0 |
-| **FT-18 Scale and angle** | The app estimates how big the wall is and how steep; you check it and fix it by drawing a line of known length or entering the angle | REQ-WALL-006 | F2.11–F2.13 | 2 Pick the problem *(scale step)* | P0 |
-| **FT-2 Problem picker** | Photograph the wall, tap a colour, fix the detected holds, mark start and top | REQ-WALL-001, REQ-WALL-002 | F2.1–F2.4 | 2 Pick the problem | P0 |
+| **FT-18 Scale and angle** | The app estimates how big the wall is and how steep; you check it and fix it by drawing a line of known length (or picking one of your saved references, e.g. your water bottle) or entering the angle | REQ-WALL-006, REQ-WALL-009 | F2.11–F2.13, F2.17 | 2 Pick the problem *(scale step)* | P0 (saved references: P1) |
+| **FT-2 Problem picker** | Photograph the wall, tap a colour (or, on a home wall, see every hold), fix the detected holds, mark start and top | REQ-WALL-001, REQ-WALL-002, REQ-WALL-008, REQ-WALL-010 | F2.1–F2.4, F2.15, F2.16 | 2 Pick the problem | P0 (colour picking from a hold: P1) |
+| **FT-20 Wall sections** | Tap the corners of each flat part of the wall; the app straightens the photo so positions and distances are true, and ignores everything outside the wall | REQ-WALL-007 | F2.14 | 2 Pick the problem *(wall step)* | P0 |
 | **FT-3 Saved home wall** | Save a home wall once and reuse it | REQ-WALL-003 | F2.5 | — | P1 |
 | **FT-16 Outdoor problems** | Analyse an outdoor boulder: tag the holds by hand, or let the app find them from where your hands and feet stopped, then confirm | REQ-WALL-005, REQ-VID-006 | F2.9, F2.10, F3.5, F8.8 | 2 Pick the problem *(outdoor variant)* | P1 (hand tagging); release 2 (inferred holds, REQ-VID-006) |
 | **FT-4 Attempt capture** | Record or upload an attempt with a guided filming frame | REQ-VID-001, REQ-VID-008, REQ-VID-009 | F3.1–F3.4 | 1 Home ("Analyse a problem") | P0 |
@@ -398,6 +410,10 @@ flowchart LR
 | REQ-WALL-004 | R2 | F2.6, F2.7, F2.8 | FT-15 |
 | REQ-WALL-005 | P1 | F2.9 | FT-16 |
 | REQ-WALL-006 | P0 | F2.11, F2.12, F2.13 | FT-18 |
+| REQ-WALL-007 | P0 | F2.14 | FT-20 |
+| REQ-WALL-008 | P0 | F2.15 | FT-2 |
+| REQ-WALL-009 | P1 | F2.17, F2.11 | FT-18 |
+| REQ-WALL-010 | P1 | F2.16, F2.2 | FT-2 |
 | REQ-VID-001 | P0 | F3.1, F3.2 | FT-4 |
 | REQ-VID-008 | P0 | F3.3 | FT-4 |
 | REQ-VID-009 | P0 | F3.4 | FT-4 |

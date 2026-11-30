@@ -40,7 +40,7 @@ spotter/
 │   │   ├── accounts.py              Accounts, password hashing, deletion cascade   F1, F8.3
 │   │   ├── health.py                App and database health check (stage 0)
 │   │   ├── walls.py                 Wall and hold-map management                   F2.3–F2.5
-│   │   ├── attempts.py              Video intake: transcode, quality check         F3
+│   │   ├── attempts.py              Video intake: transcode, quality check, registration (background task)  F3
 │   │   ├── analysis.py              Runs the analysis pipeline as a background job F4.1–F4.7
 │   │   ├── feedback.py              Rank, filter, compose tips (LLM wording, template fallback)  F5
 │   │   ├── beta.py                  Add beta videos, run their analysis, compare with the user's attempt  F3.6, F4.8, F5.6 (R2)
@@ -51,10 +51,13 @@ spotter/
 │   │   └── training_log.py          Session logging and progress                   F7
 │   │
 │   ├── vision/                      Computer vision and movement analysis (pure functions where possible)
-│   │   ├── video.py                 ffmpeg transcode, frame reading, quality checks  F3.3
+│   │   ├── video.py                 ffprobe/ffmpeg: probe, transcode, sample frames  F3.2
+│   │   ├── quality.py               Background frame and quality checks (ADR 010)   F3.3
 │   │   ├── photos.py                Check, turn upright, shrink and strip all metadata from uploaded photos  F8.8
 │   │   ├── holds.py                 Colour-based hold detection                    F2.2
 │   │   ├── hold_colours.yaml        HSV thresholds per hold colour (ADR 006)
+│   │   ├── hold_finding.yaml        Settings for finding every hold, whatever its colour (ADR 009)
+│   │   ├── sections.py              Wall sections: corner order, perspective correction, inside tests (ADR 009)  F2.14
 │   │   ├── wall_grid.py             Bolt-hole detection, per-panel lattice fitting, grid IDs  F2.6–F2.8 (R2)
 │   │   ├── segmentation_sam.py      SAM implementation of Segmenter: tap → hold outline     F2.3, F2.9 (optional)
 │   │   ├── hold_inference.py        Holds from limb stops (outdoor / no hold map)          F2.10 (R2)
@@ -83,7 +86,8 @@ spotter/
 │   │
 │   ├── storage/                     Persistence and access control
 │   │   ├── repository.py            Owner-scoped data access (SqlAccountRepository from stage 1)  F8.4
-│   │   ├── wall_repository.py       Owner-scoped walls, holds, problems (SqlWallRepository, stage 2)  F8.4
+│   │   ├── wall_repository.py       Owner-scoped walls, holds, problems, sections (SqlWallRepository, stages 2-3)  F8.4
+│   │   ├── attempt_repository.py    Owner-scoped attempts (SqlAttemptRepository, stage 3)  F8.4
 │   │   └── media_fs.py              Filesystem implementation of MediaStore (plain files in the prototype)
 │   │
 │   ├── models/                      Database tables (SQLModel)
@@ -113,6 +117,7 @@ spotter/
 │       ├── js/photo_point.js        Tap on the wall photo → 0-1 photo coordinates (shared by the editors, stage 2)
 │       ├── js/hold_editor.js        Tap to add/remove holds, mark start and top
 │       ├── js/grid_editor.js        Show grid overlay; add, remove, move or rename positions (R2)
+│       ├── js/section_tool.js       Tap four corners on a photo or video frame (wall sections, manual registration)
 │       ├── js/scale_tool.js         Draw a reference line and enter its length; enter wall angle
 │       ├── js/submit_once.js        Forms marked data-submit-once are sent only once (no duplicate uploads)
 │       ├── js/video_tips.js         Jump the video to a tip's timestamp
@@ -221,6 +226,7 @@ Modules marked *(R2)* belong to requirements deferred to release 2. They are kep
 2. Background job handling: FastAPI `BackgroundTasks` for the prototype ([tech stack](../architecture/tech_stack.md)); revisit if analyses need to survive a server restart.
 3. Release 2 additions (guided workouts, IRCRA tests and spot tests) will need new modules, e.g. `services/workout_runner.py`, `services/testing.py`, `content/tests/ircra.yaml`, and timer UI in `static/js/`. They aren't part of this baseline.
 4. **Changed at the stage 2 kickoff (30 Nov 2026):** metadata stripping moved from `storage/metadata.py` to `vision/photos.py`, because `services/` may not import `storage/` and stripping is pure image processing; `storage/wall_repository.py` and `vision/hold_colours.yaml` added; `vision/` may import `exceptions.py` and Pillow, `storage/` may import `schemas/` and `exceptions.py` (as the stage 1 repository already did).
-5. Release 3 move feasibility checks will add `vision/feasibility.py` (IK + balance on top of `body_model.py`), possibly backed by MuJoCo/mink; not part of this baseline.
-6. The random workout generator (F6.6) should take its random source as an injected dependency, so tests can fix the seed and check results reproducibly.
-7. Settings in `.env.example`: `PORT`, `HOST`, `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL`, `SESSION_DAYS`, `SECURE_COOKIES`, `UPLOAD_MAX_MB`, `PHOTO_MAX_PX`, `EVAL_DATA_DIR` (no `SECRET_KEY`: sessions are server-side, ADR 007); still to come for ADR 003 `LLM_PROVIDER` (`none` | `ollama` | `anthropic` | `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`.
+5. **Changed at the stage 3 kickoff (30 Nov 2026):** `vision/quality.py`, `vision/sections.py`, `vision/hold_finding.yaml`, `storage/attempt_repository.py` and `js/section_tool.js` added; `vision/video.py` no longer holds the quality checks ([ADR 009](../decisions/009-wall-sections-perspective-and-finding-all-holds.md), [ADR 010](../decisions/010-video-intake-quality-checks-and-registration.md)).
+6. Release 3 move feasibility checks will add `vision/feasibility.py` (IK + balance on top of `body_model.py`), possibly backed by MuJoCo/mink; not part of this baseline.
+7. The random workout generator (F6.6) should take its random source as an injected dependency, so tests can fix the seed and check results reproducibly.
+8. Settings in `.env.example`: `PORT`, `HOST`, `DATA_DIR`, `LOG_DIR`, `LOG_LEVEL`, `SESSION_DAYS`, `SECURE_COOKIES`, `UPLOAD_MAX_MB`, `PHOTO_MAX_PX`, `FFMPEG_PATH`, `VIDEO_UPLOAD_MAX_MB`, `VIDEO_MAX_SECONDS`, `VIDEO_FPS`, `VIDEO_MAX_PX`, `EVAL_DATA_DIR` (no `SECRET_KEY`: sessions are server-side, ADR 007); still to come for ADR 003 `LLM_PROVIDER` (`none` | `ollama` | `anthropic` | `openai`), `LLM_MODEL`, `OLLAMA_HOST`, `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`.

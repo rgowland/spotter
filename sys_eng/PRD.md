@@ -49,7 +49,7 @@ Three groups of boulderers use the app solo, each with a different wall.
 | System-board climber | Standard boards such as Moon, Kilter or Tension | Analyse attempts on known layouts and track progress by grade |
 | Outdoor boulderer | Natural rock: no colour-coded holds, no bolt holes, variable light, often filmed hand-held | Analyse attempts on an outdoor problem and train for it |
 
-The MVP covers gym and home walls through colour detection. Outdoor problems are supported by tagging holds by hand (REQ-WALL-005); inferring holds from where the climber's hands and feet stop in the video (REQ-VID-006) follows in release 2. System boards come in a later release once hold layouts and licensing are settled.
+The MVP covers gym walls through colour detection, and home walls by detecting every hold whatever its colour, since a home-wall problem can use holds of any colour (REQ-WALL-008). Outdoor problems are supported by tagging holds by hand (REQ-WALL-005); inferring holds from where the climber's hands and feet stop in the video (REQ-VID-006) follows in release 2. System boards come in a later release once hold layouts and licensing are settled.
 
 ## Functional requirements
 
@@ -70,6 +70,10 @@ P0 items are required for the MVP, P1 items should ship if time allows. R2 items
 | REQ-WALL-004 | Optionally generate a reference grid of every potential hold position (bolt holes, occupied or empty), give each a battleship-style ID such as `D7`, and let the user correct it. The grid need not be rectangular (e.g. staggered rows, angled panels, kickers) | R2 |
 | REQ-WALL-005 | Define a problem without colour detection by tagging holds by hand on a photo or a video frame (outdoor rock, unmarked walls) | P1 |
 | REQ-WALL-006 | Estimate the scale of each wall or problem (pixels to metres) and the wall angle, and let the user correct them, e.g. by drawing a line of known length or entering the angle | P0 |
+| REQ-WALL-007 | Mark the flat sections of the wall on the photo (e.g. by tapping each section's corners) and correct the camera's perspective for each, so hold positions, scale and distances are measured in the wall plane; hold detection ignores anything outside the sections | P0 |
+| REQ-WALL-008 | Detect every hold on the wall regardless of colour (home walls, where a problem uses holds of any colour), for the user to pick the problem's holds from | P0 |
+| REQ-WALL-009 | Save personal scale references (objects the user usually has with them, e.g. a water bottle) with their size, and pick one when setting a wall's scale | P1 |
+| REQ-WALL-010 | Set the detection colour by tapping a hold on the photo, or with a colour picker, as well as from the fixed colour list | P1 |
 | REQ-VID-001 | Upload or record a video of an attempt, with a guided filming frame | P0 |
 | REQ-VID-002 | Estimate body pose and split the attempt into moves | P0 |
 | REQ-VID-003 | Detect the movement faults listed below and rank them by impact | P0 |

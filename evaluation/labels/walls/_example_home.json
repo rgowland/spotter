@@ -1,0 +1,12 @@
+{
+  "photo_file": "walls/home-garage-straight.jpg",
+  "wall_type": "home",
+  "colour": "any",
+  "sections": [[[0.07, 0.32], [0.53, 0.34], [0.53, 0.90], [0.09, 0.96]]],
+  "holds": [
+    {"id": "h1", "x": 0.11, "y": 0.38},
+    {"id": "h2", "x": 0.29, "y": 0.42},
+    {"id": "h3", "x": 0.51, "y": 0.40}
+  ],
+  "notes": "Example only: a home wall where every hold counts (colour any), with one wall section. List every hold inside the sections."
+}

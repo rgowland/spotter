@@ -3,7 +3,8 @@
 {% block content %}
 <p><a href="/walls/{{ wall.id }}">← {{ wall.name }}</a></p>
 <h1>{{ problem.name }}</h1>
-<p class="hint">{{ problem.colour | label ~ " holds" if problem.colour else "Holds tagged by hand" }}</p>
+{% include "auth/_errors.html" %}
+<p class="hint">{% if problem.colour %}{{ problem.colour | label }} holds{% elif can_detect %}Holds of any colour{% else %}Holds tagged by hand{% endif %}</p>
 
 <div class="editor-tools">
   <fieldset class="mode-picker">
@@ -12,13 +13,39 @@
     <label class="choice"><input type="radio" name="mode" value="start"> Mark start holds</label>
     <label class="choice"><input type="radio" name="mode" value="top"> Mark top holds</label>
   </fieldset>
-  {% if problem.colour %}
-  <button type="button" class="secondary" hx-post="/problems/{{ problem.id }}/detect" hx-target="#editor" hx-swap="outerHTML">Detect holds</button>
+  {% if can_detect %}
+  <button type="button" class="secondary" hx-post="/problems/{{ problem.id }}/detect" hx-target="#editor" hx-swap="outerHTML">{{ "Detect holds" if problem.colour else "Find all holds" }}</button>
   {% endif %}
 </div>
 <p class="hint">Dashed outlines are holds on this wall that aren't in this problem: tap one to add it. Tap an empty spot to tag a new hold. S marks a start hold, T a top hold.</p>
 
 {% include "walls/_editor.html" %}
+
+<section aria-labelledby="attempts-heading" class="card">
+  <h2 id="attempts-heading">Attempts</h2>
+  {% if attempts %}
+  <ul class="attempt-list">
+    {% for attempt in attempts %}
+    <li>
+      <a href="/attempts/{{ attempt.id }}">{{ attempt.created_at.strftime("%d %b %Y, %H:%M") }}</a>
+      <span class="hint">
+        {%- if attempt.status == "processing" %} processing…
+        {%- elif attempt.status == "failed" %} couldn't be processed
+        {%- elif attempt.quality_ok %} good enough to analyse
+        {%- else %} too poor to analyse{% endif %}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p>No attempts yet. Film yourself on this problem and upload the video.</p>
+  {% endif %}
+  <form method="post" action="/problems/{{ problem.id }}/attempts" enctype="multipart/form-data" class="stack" data-submit-once>
+    <label for="attempt-video">Attempt video <span class="hint">MP4 or MOV from your phone</span></label>
+    <input id="attempt-video" name="video" type="file" accept="video/*" required>
+    <p class="hint">Read <a href="/guide/filming">how to film an attempt</a> first. Sound, location and phone details are removed.</p>
+    <button type="submit" data-busy-text="Uploading…" data-idle-text="Upload video">Upload video</button>
+  </form>
+</section>
 
 <form method="post" action="/problems/{{ problem.id }}/delete" onsubmit="return confirm('Delete this problem?')">
   <button type="submit" class="secondary">Delete problem</button>

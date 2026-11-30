@@ -9,7 +9,7 @@ import pytest
 from app.db import create_db_engine, init_db
 from app.exceptions import HoldNotFound, ProblemNotFound, WallNotFound
 from app.interfaces import WallRepository
-from app.models import Hold, Problem, Wall
+from app.models import Hold, Problem, Wall, WallSection
 from app.schemas.wall import HoldRole
 from app.storage.repository import SqlAccountRepository
 from app.storage.wall_repository import SqlWallRepository
@@ -207,3 +207,44 @@ def test_another_owner_cannot_delete_a_problem(s: Setup) -> None:
     problem_id = _problem(s, _wall(s))
     s.repo.delete_problem(s.ben, problem_id)
     assert s.repo.get_problem(s.ana, problem_id) is not None
+
+
+# --- sections (stage 3, ADR 009) -----------------------------------------------------------
+
+CORNERS = [[0.1, 0.1], [0.9, 0.1], [0.9, 0.9], [0.1, 0.9]]
+
+
+def _section(s: Setup, wall_id: int, owner: int | None = None, position: int = 0) -> int:
+    section = s.repo.add_section(
+        WallSection(owner_id=owner or s.ana, wall_id=wall_id, position=position, corners=CORNERS)
+    )
+    assert section.id is not None
+    return section.id
+
+
+def test_sections_are_listed_in_position_order(s: Setup) -> None:
+    wall_id = _wall(s)
+    second = _section(s, wall_id, position=1)
+    first = _section(s, wall_id, position=0)
+    assert [section.id for section in s.repo.list_sections(s.ana, wall_id)] == [first, second]
+    assert s.repo.list_sections(s.ana, wall_id)[0].corners == CORNERS
+
+
+def test_sections_belong_to_their_owner_only(s: Setup) -> None:
+    wall_id = _wall(s)
+    section_id = _section(s, wall_id)
+    assert s.repo.list_sections(s.ben, wall_id) == []
+    s.repo.delete_section(s.ben, section_id)
+    assert len(s.repo.list_sections(s.ana, wall_id)) == 1
+    with pytest.raises(WallNotFound):
+        _section(s, wall_id, owner=s.ben)
+
+
+def test_deleting_a_section_or_its_wall_removes_it(s: Setup) -> None:
+    wall_id = _wall(s)
+    section_id = _section(s, wall_id)
+    s.repo.delete_section(s.ana, section_id)
+    assert s.repo.list_sections(s.ana, wall_id) == []
+    _section(s, wall_id)
+    s.repo.delete_wall(s.ana, wall_id)
+    assert s.repo.list_sections(s.ana, wall_id) == []

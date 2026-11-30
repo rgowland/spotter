@@ -4,13 +4,23 @@ Protocols are added stage by stage as they are baselined in sys_eng/diagrams/int
 Each has a contract test in tests/contracts/.
 """
 
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager
 from datetime import datetime
 from pathlib import Path
 from typing import BinaryIO, Protocol
 
-from app.models import BodyProfile, Hold, LoginSession, Problem, Profile, User, Wall
+from app.models import (
+    Attempt,
+    BodyProfile,
+    Hold,
+    LoginSession,
+    Problem,
+    Profile,
+    User,
+    Wall,
+    WallSection,
+)
 from app.schemas.wall import CandidateHold, HoldColour, HoldRole
 
 
@@ -112,7 +122,7 @@ class MediaStore(Protocol):
 
 
 class WallRepository(Protocol):
-    """Stores walls, their holds and problems (ADR 008).
+    """Stores walls, their sections, holds and problems (ADR 008, ADR 009).
 
     Every method takes the owner's ID; another owner's wall, hold or problem behaves as if
     it doesn't exist (ADR 002).
@@ -136,6 +146,18 @@ class WallRepository(Protocol):
 
     def delete_wall(self, owner_id: int, wall_id: int) -> None:
         """Delete a wall with its holds and problems (no error if it doesn't exist)."""
+        ...
+
+    def add_section(self, section: WallSection) -> WallSection:
+        """Store a section on one of the owner's walls; raises WallNotFound."""
+        ...
+
+    def list_sections(self, owner_id: int, wall_id: int) -> list[WallSection]:
+        """Return the sections of one of the owner's walls, in order."""
+        ...
+
+    def delete_section(self, owner_id: int, section_id: int) -> None:
+        """Delete one of the owner's sections."""
         ...
 
     def add_holds(self, owner_id: int, wall_id: int, holds: list[Hold]) -> list[Hold]:
@@ -184,8 +206,54 @@ class WallRepository(Protocol):
 
 
 class HoldDetector(Protocol):
-    """Finds holds of a chosen colour in a wall photo (F2.2, ADR 006)."""
+    """Finds holds in a wall photo: of a chosen colour, or every hold (F2.2, F2.15; ADR 009)."""
 
-    def detect(self, image_path: Path, colour: HoldColour) -> list[CandidateHold]:
-        """Return candidate holds with centres and outlines in 0-1 photo coordinates."""
+    def detect(
+        self,
+        image_path: Path,
+        colour: HoldColour | None,
+        sections: Sequence[Sequence[tuple[float, float]]] = (),
+    ) -> list[CandidateHold]:
+        """Return candidate holds with centres and outlines in 0-1 photo coordinates.
+
+        No colour means every hold. With sections (ordered corners), only holds inside count.
+        """
+        ...
+
+
+class AttemptRepository(Protocol):
+    """Stores attempt videos' metadata, quality results and registration (ADR 010).
+
+    Every method but fail_unfinished takes the owner's ID; another owner's attempt behaves as if
+    it doesn't exist (ADR 002).
+    """
+
+    def add_attempt(self, attempt: Attempt) -> Attempt:
+        """Store a new attempt on one of the owner's problems; raises ProblemNotFound."""
+        ...
+
+    def get_attempt(self, owner_id: int, attempt_id: int) -> Attempt | None:
+        """Return the owner's attempt, if any."""
+        ...
+
+    def list_attempts(self, owner_id: int, problem_id: int) -> list[Attempt]:
+        """Return the attempts on one of the owner's problems, newest first."""
+        ...
+
+    def save_attempt(self, attempt: Attempt) -> None:
+        """Save changes to an attempt, only if the stored attempt has the same owner."""
+        ...
+
+    def delete_attempt(self, owner_id: int, attempt_id: int) -> None:
+        """Delete one of the owner's attempts."""
+        ...
+
+    def media_ids(
+        self, owner_id: int, wall_id: int | None = None, problem_id: int | None = None
+    ) -> list[str]:
+        """Media IDs (videos and frames) of the attempts on a wall or problem."""
+        ...
+
+    def fail_unfinished(self, message: str) -> int:
+        """Mark every attempt still processing as failed (at startup); return how many."""
         ...

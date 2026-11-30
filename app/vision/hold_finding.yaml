@@ -1,0 +1,14 @@
+# Settings for finding every hold, whatever its colour (ADR 009).
+# Tune against labelled wall photos in the evaluation set (evaluation/hold_detection.py).
+# First values from one real home-wall photo (30 Nov 2026), judged by eye.
+working_px: 1000            # longest side of each straightened section while searching
+background_fraction: 0.1    # median-filter size for the wall's own look, as a fraction of the shorter side
+difference: 28              # Lab colour distance from the wall that marks a pixel as "not wall"
+lightness_weight: 0.6       # how much brightness counts in that distance, relative to colour
+min_area_fraction: 0.00025  # smallest hold, as a fraction of the section's area
+max_area_fraction: 0.03     # largest hold
+min_solidity: 0.55          # holds are compact; plank gaps and ropes aren't
+max_elongation: 5.0         # longest side over shortest side of the hold's bounding box
+wood_colour_distance: 10    # blobs this close to the wall's own colour...
+wood_brightness_margin: 40  # ...are dropped unless this much brighter (pale patches, knots, shadows)
+edge_margin: 0.02           # ignore this fraction of the section next to its edges
