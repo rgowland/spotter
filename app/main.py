@@ -5,7 +5,7 @@ from datetime import timedelta
 from pathlib import Path
 
 from fastapi import FastAPI, Request, status
-from fastapi.responses import RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from pwdlib import PasswordHash
@@ -13,12 +13,15 @@ from sqlalchemy import Engine
 
 from app.config import Settings, get_settings
 from app.db import create_db_engine, init_db
-from app.exceptions import NotAuthenticated
+from app.exceptions import HoldNotFound, NotAuthenticated, ProblemNotFound, WallNotFound
 from app.logging_config import configure_logging
-from app.routes import account, auth, health, pages
+from app.routes import account, auth, health, pages, walls
 from app.services.accounts import AccountService
+from app.services.walls import WallService
 from app.storage.media_fs import FileSystemMediaStore
 from app.storage.repository import SqlAccountRepository
+from app.storage.wall_repository import SqlWallRepository
+from app.vision.holds import ColourHoldDetector
 
 logger = logging.getLogger(__name__)
 
@@ -48,6 +51,25 @@ def build_account_service(settings: Settings, engine: Engine) -> AccountService:
     )
 
 
+def build_wall_service(settings: Settings, engine: Engine) -> WallService:
+    """Assemble the wall service with its storage and hold detector.
+
+    Args:
+        settings: Application settings.
+        engine: The database engine.
+
+    Returns:
+        The wall service.
+    """
+    return WallService(
+        repository=SqlWallRepository(engine),
+        media_store=FileSystemMediaStore(settings.media_dir),
+        detector=ColourHoldDetector(),
+        photo_max_px=settings.photo_max_px,
+        upload_max_bytes=settings.upload_max_mb * 1024 * 1024,
+    )
+
+
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the application.
 
@@ -70,10 +92,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates.env.filters["label"] = _label
     app.state.templates = templates
     app.state.account_service = build_account_service(settings, engine)
+    app.state.wall_service = build_wall_service(settings, engine)
 
     app.mount("/static", StaticFiles(directory=_APP_DIR / "static"), name="static")
     app.add_exception_handler(NotAuthenticated, _redirect_to_login)
-    for module in (health, pages, auth, account):
+    for not_found in (WallNotFound, ProblemNotFound, HoldNotFound):
+        app.add_exception_handler(not_found, _not_found)
+    for module in (health, pages, auth, account, walls):
         app.include_router(module.router)
 
     logger.warning(PROTOTYPE_WARNING)
@@ -83,6 +108,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
 async def _redirect_to_login(_request: Request, _exc: Exception) -> RedirectResponse:
     return RedirectResponse("/login", status_code=status.HTTP_303_SEE_OTHER)
+
+
+async def _not_found(_request: Request, _exc: Exception) -> HTMLResponse:
+    """Another user's (or a missing) wall, problem or hold looks the same: not found."""
+    return HTMLResponse("<h1>Not found</h1>", status_code=status.HTTP_404_NOT_FOUND)
 
 
 def _label(value: object) -> str:

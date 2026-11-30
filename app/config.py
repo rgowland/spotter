@@ -45,6 +45,8 @@ class Settings(BaseSettings):
     eval_data_dir: Path | None = None
     session_days: int = Field(default=14, ge=1, le=90)
     secure_cookies: bool = False
+    photo_max_px: int = Field(default=2400, ge=400, le=8000)
+    upload_max_mb: int = Field(default=25, ge=1, le=500)
 
     @property
     def media_dir(self) -> Path:

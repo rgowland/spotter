@@ -1,6 +1,6 @@
 # Database Schema
 
-Status: **Partly baselined** · USER, PROFILE, BODY_PROFILE and LOGIN_SESSION baselined in stage 1 (29 Nov 2026); other tables stay draft until their stage
+Status: **Partly baselined** · USER, PROFILE, BODY_PROFILE and LOGIN_SESSION baselined in stage 1 (29 Nov 2026); WALL, HOLD, PROBLEM and PROBLEM_HOLD at the stage 2 kickoff (30 Nov 2026, [ADR 008](../decisions/008-walls-holds-problems-and-photo-handling.md)); other tables stay draft until their stage
 
 SQLite via SQLModel (`app/models/`). Every user-data table carries `owner_id`, and all access goes through the owner-scoped repository ([ADR 002](../decisions/002-accounts-and-phased-security.md)). Media files are stored by `MediaStore`; tables hold only their IDs and metadata.
 
@@ -12,7 +12,8 @@ erDiagram
     USER ||--o{ WALL : owns
     WALL ||--o{ HOLD : has
     WALL ||--o{ PROBLEM : has
-    PROBLEM }o--o{ HOLD : uses
+    PROBLEM ||--o{ PROBLEM_HOLD : uses
+    HOLD ||--o{ PROBLEM_HOLD : used_in
     PROBLEM ||--o{ ATTEMPT : has
     ATTEMPT ||--o| ANALYSIS : produces
     ANALYSIS ||--o{ FAULT : finds
@@ -51,19 +52,28 @@ erDiagram
     WALL {
         int id PK
         int owner_id FK
+        string name
         string kind "gym, home, outdoor"
-        string photo_media_id
-        float px_per_m
-        string scale_source
-        float angle_deg
-        string angle_source
+        string photo_media_id "stripped JPEG (F8.8)"
+        int photo_width "px"
+        int photo_height "px"
+        float px_per_m "nullable"
+        string scale_source "reference_line; later estimates"
+        json scale_line "[x1, y1, x2, y2], 0-1 coords"
+        float scale_length_m
+        float angle_deg "from vertical; negative = slab"
+        string angle_source "user; later estimates"
+        datetime created_at
     }
     HOLD {
         int id PK
+        int owner_id FK
         int wall_id FK
-        string colour
-        json outline
-        float confidence
+        float x "0-1 of photo width"
+        float y "0-1 of photo height"
+        json outline "list of [x, y], 0-1 coords; empty for a tapped point"
+        string colour "nullable"
+        float confidence "nullable; detector score"
         bool user_added
     }
     PROBLEM {
@@ -71,8 +81,15 @@ erDiagram
         int owner_id FK
         int wall_id FK
         string name
-        json start_hold_ids
-        json top_hold_ids
+        string colour "nullable: none = tagged by hand"
+        int detected_count "holds found by detection"
+        int corrections "user adds/removes after detection"
+        datetime created_at
+    }
+    PROBLEM_HOLD {
+        int problem_id PK, FK
+        int hold_id PK, FK
+        string role "hold, start, top"
     }
     ATTEMPT {
         int id PK
@@ -130,6 +147,6 @@ erDiagram
     }
 ```
 
-**Deletion:** deleting an attempt deletes its analysis, faults, tips and ratings, and its video via `MediaStore`; deleting a user deletes every row with their `owner_id` and all their media (REQ-ACC-004).
+**Deletion:** deleting a wall deletes its holds, problems and their hold links (foreign-key cascades) and its photo via `MediaStore`; removing a hand-tagged hold from its last problem deletes the hold. Deleting an attempt deletes its analysis, faults, tips and ratings, and its video via `MediaStore`; deleting a user deletes every row with their `owner_id` and all their media (REQ-ACC-004).
 
 **Not yet modelled:** release 2 tables (grid positions, beta climbers, test results); keypoint storage (likely a media file per analysis rather than rows), to be decided in stage 4.

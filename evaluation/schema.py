@@ -154,3 +154,40 @@ def load_label(path: Path) -> VideoLabel:
         OSError: If the file can't be read.
     """
     return VideoLabel.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+class WallPhotoLabel(_Strict):
+    """Ground truth for hold detection on one wall photo (stage 2).
+
+    Wall photos shouldn't show people; if one does, crop it or don't use it.
+    """
+
+    photo_file: str = Field(min_length=1, description="Path relative to EVAL_DATA_DIR")
+    wall_type: WallType
+    colour: str = Field(min_length=1, description="Hold colour, as named in the app")
+    holds: list[HoldLabel] = Field(min_length=1)
+    notes: str = ""
+
+    @field_validator("photo_file")
+    @classmethod
+    def _relative_path(cls, value: str) -> str:
+        path = PurePosixPath(value)
+        if path.is_absolute() or ".." in path.parts:
+            raise ValueError("photo_file must be a relative path inside EVAL_DATA_DIR")
+        return value
+
+
+def load_wall_label(path: Path) -> WallPhotoLabel:
+    """Load and validate a wall-photo label file.
+
+    Args:
+        path: Path to a JSON label file.
+
+    Returns:
+        The validated label.
+
+    Raises:
+        pydantic.ValidationError: If the file doesn't match the schema.
+        OSError: If the file can't be read.
+    """
+    return WallPhotoLabel.model_validate_json(path.read_text(encoding="utf-8"))

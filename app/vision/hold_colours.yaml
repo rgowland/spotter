@@ -1,0 +1,22 @@
+# HSV thresholds per hold colour for ColourHoldDetector (ADR 006).
+# OpenCV scale: hue 0-179, saturation and value 0-255. Each colour is the union of its ranges.
+# Tune against labelled wall photos in the evaluation set (evaluation/hold_detection.py).
+red:
+  - {h: [0, 9], s: [90, 255], v: [60, 255]}
+  - {h: [170, 179], s: [90, 255], v: [60, 255]}
+orange:
+  - {h: [10, 21], s: [110, 255], v: [90, 255]}
+yellow:
+  - {h: [22, 35], s: [90, 255], v: [90, 255]}
+green:
+  - {h: [36, 85], s: [70, 255], v: [50, 255]}
+blue:
+  - {h: [90, 128], s: [80, 255], v: [50, 255]}
+purple:
+  - {h: [129, 154], s: [60, 255], v: [40, 255]}
+pink:
+  - {h: [155, 169], s: [60, 255], v: [90, 255]}
+black:
+  - {h: [0, 179], s: [0, 255], v: [0, 50]}
+white:
+  - {h: [0, 179], s: [0, 40], v: [200, 255]}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ problem.name }} · Spotter{% endblock %}
+{% block content %}
+<p><a href="/walls/{{ wall.id }}">← {{ wall.name }}</a></p>
+<h1>{{ problem.name }}</h1>
+<p class="hint">{{ problem.colour | label ~ " holds" if problem.colour else "Holds tagged by hand" }}</p>
+
+<div class="editor-tools">
+  <fieldset class="mode-picker">
+    <legend>Tap the photo to</legend>
+    <label class="choice"><input type="radio" name="mode" value="edit" checked> Add or remove holds</label>
+    <label class="choice"><input type="radio" name="mode" value="start"> Mark start holds</label>
+    <label class="choice"><input type="radio" name="mode" value="top"> Mark top holds</label>
+  </fieldset>
+  {% if problem.colour %}
+  <button type="button" class="secondary" hx-post="/problems/{{ problem.id }}/detect" hx-target="#editor" hx-swap="outerHTML">Detect holds</button>
+  {% endif %}
+</div>
+<p class="hint">Dashed outlines are holds on this wall that aren't in this problem: tap one to add it. Tap an empty spot to tag a new hold. S marks a start hold, T a top hold.</p>
+
+{% include "walls/_editor.html" %}
+
+<form method="post" action="/problems/{{ problem.id }}/delete" onsubmit="return confirm('Delete this problem?')">
+  <button type="submit" class="secondary">Delete problem</button>
+</form>
+<script src="{{ url_for('static', path='js/photo_point.js') }}" defer></script>
+<script src="{{ url_for('static', path='js/hold_editor.js') }}" defer></script>
+{% endblock %}

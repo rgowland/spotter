@@ -1,0 +1,12 @@
+{
+  "photo_file": "walls/gym-a-red-v3.jpg",
+  "wall_type": "gym",
+  "colour": "red",
+  "holds": [
+    {"id": "h1", "x": 0.20, "y": 0.80, "role": "start"},
+    {"id": "h2", "x": 0.35, "y": 0.62},
+    {"id": "h3", "x": 0.50, "y": 0.45},
+    {"id": "h4", "x": 0.75, "y": 0.15, "role": "top"}
+  ],
+  "notes": "Example only: every hold of the labelled colour visible in the photo, centres in 0-1 photo coordinates."
+}

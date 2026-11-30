@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Walls · Spotter{% endblock %}
+{% block content %}
+<h1>Your walls</h1>
+{% include "auth/_errors.html" %}
+
+{% if walls %}
+<ul class="wall-list">
+  {% for wall in walls %}
+  <li><a href="/walls/{{ wall.id }}">{{ wall.name }}</a> <span class="hint">{{ wall.kind | label }}</span></li>
+  {% endfor %}
+</ul>
+{% else %}
+<p>No walls yet. Upload a photo of a wall or boulder to start defining problems.</p>
+{% endif %}
+
+<section aria-labelledby="upload-heading" class="card">
+  <h2 id="upload-heading">Add a wall</h2>
+  <form method="post" action="/walls" enctype="multipart/form-data" class="stack">
+    <label for="wall-name">Name</label>
+    <input id="wall-name" name="name" type="text" maxlength="80" required value="{{ form.name or '' }}" placeholder="e.g. Cave, left side">
+    <fieldset>
+      <legend>Where is it?</legend>
+      {% for kind in kinds %}
+      <label class="choice">
+        <input type="radio" name="kind" value="{{ kind.value }}" required {% if form.kind == kind.value or (not form.kind and loop.first) %}checked{% endif %}>
+        {{ kind.value | label }}{% if kind.value == "outdoor" %} <span class="hint">(tag holds by hand)</span>{% endif %}
+      </label>
+      {% endfor %}
+    </fieldset>
+    <label for="wall-photo">Photo <span class="hint">JPEG, PNG or WebP, up to {{ upload_max_mb }} MB</span></label>
+    <input id="wall-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+    <p class="hint">Location and camera details are removed from the photo before it is stored.</p>
+    <button type="submit">Upload</button>
+  </form>
+  <details>
+    <summary>Tips for a good wall photo</summary>
+    <ul>
+      <li>Stand back far enough to fit the whole problem, start to top.</li>
+      <li>Face the wall squarely and hold the phone level; avoid wide-angle (0.5×) mode.</li>
+      <li>Use even light: avoid strong shadows and bright spots on the holds.</li>
+      <li>Include something of known length (a tape measure, a 1 m line, a standard hold) to set the scale.</li>
+    </ul>
+  </details>
+</section>
+{% endblock %}

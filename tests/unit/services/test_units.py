@@ -9,6 +9,7 @@ from app.services.units import (
     feet_inches_to_cm,
     for_display,
     kg_to_pounds,
+    length_to_metres,
     pounds_to_kg,
     to_metric,
 )
@@ -68,3 +69,11 @@ def test_imperial_display() -> None:
 def test_imperial_display_without_optional_values() -> None:
     shown = for_display(BodyMeasurements(height_cm=160), UnitSystem.IMPERIAL)
     assert (shown.weight, shown.arm_span) == (None, None)
+
+
+@pytest.mark.parametrize(
+    ("value", "units", "metres"),
+    [(150, UnitSystem.METRIC, 1.5), (39.37, UnitSystem.IMPERIAL, 1.0)],
+)
+def test_length_to_metres(value: float, units: UnitSystem, metres: float) -> None:
+    assert length_to_metres(value, units) == pytest.approx(metres, rel=1e-4)

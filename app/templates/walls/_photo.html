@@ -1,0 +1,27 @@
+{#- The wall photo with its holds drawn on top (ADR 008). Hold positions are 0-1 fractions. -#}
+{% macro photo_svg(wall, holds, css_class, edit_url=none) -%}
+{%- set w = wall.photo_width -%}
+{%- set h = wall.photo_height -%}
+{%- set r = [w, h] | max * 0.012 -%}
+<svg class="wall-photo {{ css_class }}" viewBox="0 0 {{ w }} {{ h }}"{% if edit_url %} data-edit-url="{{ edit_url }}"{% endif %}
+     role="img" aria-label="Photo of {{ wall.name }} with its holds marked">
+  <image href="/walls/{{ wall.id }}/photo" x="0" y="0" width="{{ w }}" height="{{ h }}"></image>
+  {%- for hold in holds %}
+  {%- set role = hold.role or "none" %}
+  <g class="hold role-{{ role }}" data-hold-id="{{ hold.id }}" data-role="{{ role }}" data-x="{{ '%.4f' | format(hold.x) }}" data-y="{{ '%.4f' | format(hold.y) }}">
+    <title>{% if role == "none" %}Hold not in this problem{% else %}{{ role | label }} hold{% endif %}</title>
+    {%- if hold.outline | length >= 3 %}
+    <polygon points="{% for x, y in hold.outline %}{{ '%.1f' | format(x * w) }},{{ '%.1f' | format(y * h) }} {% endfor %}"></polygon>
+    {%- endif %}
+    <circle cx="{{ '%.1f' | format(hold.x * w) }}" cy="{{ '%.1f' | format(hold.y * h) }}" r="{{ '%.1f' | format(r) }}"></circle>
+    {%- if role in ("start", "top") %}
+    <text x="{{ '%.1f' | format(hold.x * w) }}" y="{{ '%.1f' | format(hold.y * h - r * 1.6) }}" font-size="{{ '%.0f' | format(r * 1.8) }}">{{ "S" if role == "start" else "T" }}</text>
+    {%- endif %}
+  </g>
+  {%- endfor %}
+  {%- if wall.scale_line %}
+  {%- set l = wall.scale_line %}
+  <line class="scale-line" x1="{{ l[0] * w }}" y1="{{ l[1] * h }}" x2="{{ l[2] * w }}" y2="{{ l[3] * h }}"></line>
+  {%- endif %}
+</svg>
+{%- endmacro %}
