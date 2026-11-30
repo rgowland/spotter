@@ -114,6 +114,7 @@ spotter/
 │       ├── js/hold_editor.js        Tap to add/remove holds, mark start and top
 │       ├── js/grid_editor.js        Show grid overlay; add, remove, move or rename positions (R2)
 │       ├── js/scale_tool.js         Draw a reference line and enter its length; enter wall angle
+│       ├── js/submit_once.js        Forms marked data-submit-once are sent only once (no duplicate uploads)
 │       ├── js/video_tips.js         Jump the video to a tip's timestamp
 │       ├── js/video_sync.js         Play the user's attempt and a beta video side by side, synced by move (R2)
 │       └── vendor/htmx.min.js       Vendored, pinned version

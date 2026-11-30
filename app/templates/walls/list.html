@@ -16,7 +16,7 @@
 
 <section aria-labelledby="upload-heading" class="card">
   <h2 id="upload-heading">Add a wall</h2>
-  <form method="post" action="/walls" enctype="multipart/form-data" class="stack">
+  <form method="post" action="/walls" enctype="multipart/form-data" class="stack" data-submit-once>
     <label for="wall-name">Name</label>
     <input id="wall-name" name="name" type="text" maxlength="80" required value="{{ form.name or '' }}" placeholder="e.g. Cave, left side">
     <fieldset>
@@ -31,7 +31,7 @@
     <label for="wall-photo">Photo <span class="hint">JPEG, PNG or WebP, up to {{ upload_max_mb }} MB</span></label>
     <input id="wall-photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required>
     <p class="hint">Location and camera details are removed from the photo before it is stored.</p>
-    <button type="submit">Upload</button>
+    <button type="submit" data-busy-text="Uploading…" data-idle-text="Upload">Upload</button>
   </form>
   <details>
     <summary>Tips for a good wall photo</summary>

@@ -1,8 +1,10 @@
 """End-to-end checks of the stage 2 Try it scenarios (user manual) in a real browser."""
 
+import contextlib
 from pathlib import Path
 
-from playwright.sync_api import Locator, Page, expect
+from playwright.sync_api import Error as PlaywrightError
+from playwright.sync_api import Locator, Page, Route, expect
 
 from tests.images import RED_HOLDS, wall_photo
 
@@ -87,3 +89,26 @@ def test_tag_an_outdoor_boulder_by_hand(page: Page, live_url: str, tmp_path: Pat
     for count, (x, y) in enumerate([(0.3, 0.8), (0.4, 0.5), (0.6, 0.2)], start=1):
         _tap(svg, x, y)
         expect(_role(page, "hold")).to_have_count(count)
+
+
+def test_clicking_upload_repeatedly_creates_one_wall(
+    page: Page, live_url: str, tmp_path: Path
+) -> None:
+    _sign_up(page, live_url)
+    photo = tmp_path / "wall.jpg"
+    photo.write_bytes(wall_photo())
+    page.get_by_role("link", name="Walls", exact=True).click()
+    held: list[Route] = []  # uploads held back, as if a big phone photo were still arriving
+    page.route("**/walls", lambda route: held.append(route))
+    page.get_by_label("Name").fill("Garage")
+    page.get_by_label("Photo").set_input_files(photo)
+    page.get_by_role("button", name="Upload").evaluate(
+        "b => [0, 150, 300].forEach(ms => setTimeout(() => b.click(), ms))"
+    )
+    page.wait_for_timeout(600)
+    page.unroute("**/walls")
+    for route in held:
+        with contextlib.suppress(PlaywrightError):  # the browser gave up on earlier ones
+            route.continue_()
+    expect(page.get_by_role("heading", name="Garage")).to_be_visible()
+    assert len(held) == 1, f"the form was sent {len(held)} times"
