@@ -1,5 +1,6 @@
 """Helpers for driving the wall and problem pages through the test client."""
 
+import html
 import math
 import re
 from dataclasses import dataclass
@@ -147,7 +148,7 @@ def attempt_page(client: TestClient, attempt_id: int) -> AttemptPage:
     """Fetch and parse an attempt page."""
     response = client.get(f"/attempts/{attempt_id}")
     assert response.status_code == 200, response.text
-    text = response.text
+    text = html.unescape(response.text)
     status = _STATUS.search(text)
     registration = _REGISTRATION.search(text)
     return AttemptPage(

@@ -107,6 +107,7 @@ erDiagram
         int problem_id FK
         string status "processing, ready, failed"
         string status_message "nullable: reason shown to the user"
+        string upload_media_id "nullable: original upload, deleted once processed"
         string video_media_id "nullable until converted: H.264 MP4, no audio or metadata"
         string frame_media_id "nullable: background frame JPEG (no climber)"
         float duration_s "nullable"

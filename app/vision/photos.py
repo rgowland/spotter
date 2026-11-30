@@ -6,7 +6,11 @@ time and device details never reach storage. The original upload is never kept.
 
 import io
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
+import cv2
+from numpy.typing import NDArray
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from app.exceptions import InvalidPhoto
@@ -51,3 +55,22 @@ def prepare_photo(data: bytes, max_px: int) -> PreparedPhoto:
     buffer = io.BytesIO()
     clean.save(buffer, "JPEG", quality=JPEG_QUALITY)
     return PreparedPhoto(buffer.getvalue(), clean.width, clean.height)
+
+
+def read_image(path: Path) -> NDArray[Any]:
+    """Read a stored photo for analysis.
+
+    Args:
+        path: The image file.
+
+    Returns:
+        The image, BGR.
+
+    Raises:
+        InvalidPhoto: If it can't be read.
+    """
+    image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+    if image is None:
+        raise InvalidPhoto(f"cannot read image: {path.name}")
+    result: NDArray[Any] = image
+    return result

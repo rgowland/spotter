@@ -8,10 +8,16 @@ from fastapi.templating import Jinja2Templates
 from pydantic import ValidationError
 
 from app.config import Settings
-from app.dependencies import get_current_user, get_settings, get_templates, get_wall_service
-from app.exceptions import InvalidPhoto
+from app.dependencies import (
+    get_attempt_service,
+    get_current_user,
+    get_settings,
+    get_templates,
+    get_wall_service,
+)
+from app.exceptions import InvalidPhoto, InvalidSection
 from app.models import User
-from app.routes.forms import error_messages
+from app.routes.forms import error_messages, optional_float
 from app.schemas.account import UnitSystem
 from app.schemas.wall import (
     HoldColour,
@@ -19,17 +25,20 @@ from app.schemas.wall import (
     Point,
     ProblemInput,
     ReferenceLine,
+    SectionInput,
     WallAngle,
     WallInput,
     WallKind,
 )
-from app.services.units import length_to_metres
-from app.services.walls import WallService, describe_angle
+from app.services.attempts import AttemptService
+from app.services.units import format_size, length_to_metres
+from app.services.walls import WallService, describe_angle, detection_available
 
 router = APIRouter()
 
 Templates = Annotated[Jinja2Templates, Depends(get_templates)]
 Walls = Annotated[WallService, Depends(get_wall_service)]
+Attempts = Annotated[AttemptService, Depends(get_attempt_service)]
 CurrentUser = Annotated[User, Depends(get_current_user)]
 AppSettings = Annotated[Settings, Depends(get_settings)]
 
@@ -90,6 +99,8 @@ def _wall_page(
         "colours": list(HoldColour),
         "units": UnitSystem(user.units),
         "angle_text": describe_angle(wall.angle_deg) if wall.angle_deg is not None else None,
+        "sections": walls.list_sections(owner_id, wall_id),
+        "format_size": format_size,
         "errors": errors or [],
         "saved": request.query_params.get("saved") == "1",
     }
@@ -99,13 +110,36 @@ def _wall_page(
 def _editor_context(walls: WallService, user: User, problem_id: int) -> dict[str, Any]:
     owner_id = _owner(user)
     problem = walls.get_problem(owner_id, problem_id)
+    wall = walls.get_wall(owner_id, problem.wall_id)
     return {
         "user": user,
         "problem": problem,
-        "wall": walls.get_wall(owner_id, problem.wall_id),
+        "wall": wall,
+        "can_detect": detection_available(wall, problem),
         "holds": walls.holds(owner_id, problem.wall_id, problem_id),
         "summary": walls.summary(owner_id, problem_id),
+        "sections": walls.list_sections(owner_id, problem.wall_id),
     }
+
+
+def problem_context(
+    walls: WallService, attempts: AttemptService, user: User, problem_id: int
+) -> dict[str, Any]:
+    """Everything the problem page shows: the hold editor and the problem's attempts.
+
+    Args:
+        walls: The wall service.
+        attempts: The attempt service.
+        user: The logged-in user.
+        problem_id: The problem's ID.
+
+    Returns:
+        The template context.
+    """
+    context = _editor_context(walls, user, problem_id)
+    context["attempts"] = attempts.list_for_problem(_owner(user), problem_id)
+    context["errors"] = []
+    return context
 
 
 @router.get("/walls", response_class=HTMLResponse)
@@ -292,6 +326,102 @@ def delete_wall(walls: Walls, user: CurrentUser, wall_id: int) -> Response:
     return _redirect("/walls")
 
 
+@router.post("/walls/{wall_id}/sections")
+def add_section(
+    request: Request,
+    templates: Templates,
+    walls: Walls,
+    user: CurrentUser,
+    wall_id: int,
+    x1: Annotated[str, Form()] = "",
+    y1: Annotated[str, Form()] = "",
+    x2: Annotated[str, Form()] = "",
+    y2: Annotated[str, Form()] = "",
+    x3: Annotated[str, Form()] = "",
+    y3: Annotated[str, Form()] = "",
+    x4: Annotated[str, Form()] = "",
+    y4: Annotated[str, Form()] = "",
+    width: Annotated[str, Form()] = "",
+    height: Annotated[str, Form()] = "",
+) -> Response:
+    """Mark a flat section of the wall by its four corners (REQ-WALL-007).
+
+    Args:
+        request: The current request.
+        templates: The template renderer.
+        walls: The wall service.
+        user: The logged-in user.
+        wall_id: The wall's ID.
+        x1: First corner, fraction of photo width (corners in any order).
+        y1: First corner, fraction of photo height.
+        x2: Second corner, fraction of photo width.
+        y2: Second corner, fraction of photo height.
+        x3: Third corner, fraction of photo width.
+        y3: Third corner, fraction of photo height.
+        x4: Fourth corner, fraction of photo width.
+        y4: Fourth corner, fraction of photo height.
+        width: Optional real width in cm (metric) or inches (imperial).
+        height: Optional real height in the same units.
+
+    Returns:
+        A redirect to the wall, or the wall page with errors.
+    """
+    owner_id = _owner(user)
+    walls.get_wall(owner_id, wall_id)
+    units = UnitSystem(user.units)
+    xs, ys = (x1, x2, x3, x4), (y1, y2, y3, y4)
+    if not all((*xs, *ys)):
+        errors = ["Tap the four corners of a flat part of the wall on the photo."]
+        return _wall_page(request, templates, walls, user, wall_id, errors)
+    try:
+        width_value, height_value = optional_float(width), optional_float(height)
+        data = SectionInput(
+            corners=[Point(x=float(x), y=float(y)) for x, y in zip(xs, ys, strict=True)],
+            width_m=length_to_metres(width_value, units) if width_value else None,
+            height_m=length_to_metres(height_value, units) if height_value else None,
+        )
+        walls.add_section(owner_id, wall_id, data)
+    except (ValidationError, ValueError) as error:
+        return _wall_page(request, templates, walls, user, wall_id, error_messages(error))
+    except InvalidSection as error:
+        return _wall_page(request, templates, walls, user, wall_id, [str(error)])
+    return _redirect(f"/walls/{wall_id}?saved=1")
+
+
+@router.post("/walls/{wall_id}/sections/{section_id}/delete")
+def delete_section(walls: Walls, user: CurrentUser, wall_id: int, section_id: int) -> Response:
+    """Delete a wall section.
+
+    Args:
+        walls: The wall service.
+        user: The logged-in user.
+        wall_id: The wall's ID.
+        section_id: The section's ID.
+
+    Returns:
+        A redirect to the wall.
+    """
+    walls.delete_section(_owner(user), wall_id, section_id)
+    return _redirect(f"/walls/{wall_id}")
+
+
+@router.get("/walls/{wall_id}/sections/{section_id}/flat")
+def flat_section(walls: Walls, user: CurrentUser, wall_id: int, section_id: int) -> Response:
+    """Serve a section of the photo with its perspective corrected (REQ-WALL-007).
+
+    Args:
+        walls: The wall service.
+        user: The logged-in user.
+        wall_id: The wall's ID.
+        section_id: The section's ID.
+
+    Returns:
+        The straightened section as JPEG.
+    """
+    content = walls.flat_section(_owner(user), wall_id, section_id)
+    return Response(content, media_type="image/jpeg", headers={"Cache-Control": "private"})
+
+
 @router.post("/walls/{wall_id}/problems")
 def create_problem(
     request: Request,
@@ -326,21 +456,27 @@ def create_problem(
 
 @router.get("/problems/{problem_id}", response_class=HTMLResponse)
 def problem_page(
-    request: Request, templates: Templates, walls: Walls, user: CurrentUser, problem_id: int
+    request: Request,
+    templates: Templates,
+    walls: Walls,
+    attempts: Attempts,
+    user: CurrentUser,
+    problem_id: int,
 ) -> Response:
-    """Show the hold editor for a problem (REQ-WALL-002).
+    """Show the hold editor for a problem, with its attempts (REQ-WALL-002, REQ-VID-001).
 
     Args:
         request: The current request.
         templates: The template renderer.
         walls: The wall service.
+        attempts: The attempt service.
         user: The logged-in user.
         problem_id: The problem's ID.
 
     Returns:
         The hold editor page.
     """
-    context = _editor_context(walls, user, problem_id)
+    context = problem_context(walls, attempts, user, problem_id)
     return templates.TemplateResponse(request, "walls/problem.html", context)
 
 
@@ -348,7 +484,7 @@ def problem_page(
 def detect_holds(
     request: Request, templates: Templates, walls: Walls, user: CurrentUser, problem_id: int
 ) -> Response:
-    """Detect holds of the problem's colour and add them to it (REQ-WALL-001).
+    """Detect holds of the problem's colour, or every hold, and add them (REQ-WALL-001, -008).
 
     Args:
         request: The current request.

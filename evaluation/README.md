@@ -26,9 +26,11 @@ See [`_example.json`](labels/_example.json). In short: holds in normalised wall-
 uv run python -c "from pathlib import Path; from evaluation.schema import load_label; print(load_label(Path('evaluation/labels/_example.json')).video_file)"
 ```
 
-## Hold detection (stage 2)
+## Hold detection (stages 2–3)
 
-Wall-photo labels live in `evaluation/labels/walls/`, one JSON file per photo and hold colour ([`_example.json`](labels/walls/_example.json), schema `WallPhotoLabel`). Each lists the centre of **every** hold of that colour visible in the photo, in 0–1 photo coordinates. Photos go under `EVAL_DATA_DIR` (e.g. `walls/gym-a-red-v3.jpg`) and shouldn't show people.
+Wall-photo labels live in `evaluation/labels/walls/`, one JSON file per photo and hold colour ([`_example.json`](labels/walls/_example.json), schema `WallPhotoLabel`). Each lists the centre of **every** hold of that colour visible in the photo, in 0–1 photo coordinates.
+
+For home walls (stage 3), set `"colour": "any"` to test finding every hold, and list every hold. A label can also give `sections`: four corners each, in any order, as marked in the app. Detection is then limited to them, as in the app ([`_example_home.json`](labels/walls/_example_home.json), [ADR 009](../sys_eng/decisions/009-wall-sections-perspective-and-finding-all-holds.md)). Photos go under `EVAL_DATA_DIR` (e.g. `walls/gym-a-red-v3.jpg`) and shouldn't show people.
 
 ```bash
 uv run python -m evaluation.hold_detection

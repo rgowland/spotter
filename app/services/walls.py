@@ -1,22 +1,34 @@
-"""Walls, holds and problems (F2.1-F2.4, F2.9, F2.11-F2.13, F8.8; ADR 006, ADR 008)."""
+"""Walls, sections, holds and problems (F2.1-F2.4, F2.9, F2.11-F2.15, F8.8; ADR 006, 008, 009)."""
 
 import io
 import logging
 import math
 
-from app.exceptions import HoldNotFound, InvalidPhoto, ProblemNotFound, WallNotFound
-from app.interfaces import HoldDetector, MediaStore, WallRepository
-from app.models import Hold, Problem, Wall
+from app.exceptions import (
+    HoldNotFound,
+    InvalidPhoto,
+    InvalidSection,
+    ProblemNotFound,
+    SectionNotFound,
+    WallNotFound,
+)
+from app.interfaces import AttemptRepository, HoldDetector, MediaStore, WallRepository
+from app.models import Hold, Problem, Wall, WallSection
 from app.schemas.wall import (
+    MAX_SECTIONS,
     HoldColour,
     HoldRole,
     HoldView,
     ProblemInput,
     ProblemSummary,
     ReferenceLine,
+    SectionInput,
+    SectionView,
     WallAngle,
     WallInput,
+    WallKind,
 )
+from app.vision import sections as geometry
 from app.vision.photos import prepare_photo
 from app.vision.scale import REFERENCE_LINE, USER, px_per_metre
 
@@ -25,6 +37,7 @@ logger = logging.getLogger(__name__)
 # A detected hold within this distance (fraction of the photo's longest side) of an existing
 # hold is the same hold, so detecting again doesn't duplicate holds.
 SAME_HOLD_DISTANCE = 0.015
+FLAT_LONGEST_PX = 1200  # longest side of a straightened section image
 
 
 class WallService:
@@ -37,21 +50,24 @@ class WallService:
         detector: HoldDetector,
         photo_max_px: int,
         upload_max_bytes: int,
+        attempts: AttemptRepository | None = None,
     ) -> None:
         """Create the service.
 
         Args:
             repository: Owner-scoped wall storage.
             media_store: Where photos are kept.
-            detector: Finds holds of a colour.
+            detector: Finds holds of a colour, or every hold.
             photo_max_px: Longest side of a stored photo.
             upload_max_bytes: Largest upload accepted.
+            attempts: Attempt storage, so a wall or problem's videos go when it's deleted.
         """
         self._repo = repository
         self._media = media_store
         self._detector = detector
         self._photo_max_px = photo_max_px
         self._upload_max_bytes = upload_max_bytes
+        self._attempts = attempts
 
     # --- walls -------------------------------------------------------------------------------
 
@@ -184,9 +200,104 @@ class WallService:
             WallNotFound: If the owner has no such wall.
         """
         wall = self.get_wall(owner_id, wall_id)
+        videos = self._attempts.media_ids(owner_id, wall_id=wall_id) if self._attempts else []
         self._repo.delete_wall(owner_id, wall_id)
-        self._media.delete(owner_id, wall.photo_media_id)
+        for media_id in [wall.photo_media_id, *videos]:
+            self._media.delete(owner_id, media_id)
         logger.info("Wall %s deleted", wall_id)
+
+    # --- sections (ADR 009) ------------------------------------------------------------------
+
+    def list_sections(self, owner_id: int, wall_id: int) -> list[SectionView]:
+        """Return a wall's sections, numbered from 1.
+
+        Args:
+            owner_id: The owner's ID.
+            wall_id: The wall's ID.
+
+        Returns:
+            The sections, in order.
+        """
+        return [
+            SectionView(
+                id=section.id or 0,
+                number=number,
+                corners=[(x, y) for x, y in section.corners],
+                width_m=section.width_m,
+                height_m=section.height_m,
+            )
+            for number, section in enumerate(self._repo.list_sections(owner_id, wall_id), start=1)
+        ]
+
+    def add_section(self, owner_id: int, wall_id: int, data: SectionInput) -> WallSection:
+        """Mark a flat section of the wall by its four corners (F2.14).
+
+        Args:
+            owner_id: The owner's ID.
+            wall_id: The wall's ID.
+            data: Corners in any order and an optional real size.
+
+        Returns:
+            The new section, with its corners in order.
+
+        Raises:
+            WallNotFound: If the owner has no such wall.
+            InvalidSection: If the corners don't make a usable section, or the wall is full.
+        """
+        wall = self.get_wall(owner_id, wall_id)
+        existing = self._repo.list_sections(owner_id, wall_id)
+        if len(existing) >= MAX_SECTIONS:
+            raise InvalidSection(f"A wall can have up to {MAX_SECTIONS} sections")
+        corners = geometry.order_corners(
+            [(point.x, point.y) for point in data.corners], wall.photo_width, wall.photo_height
+        )
+        section = WallSection(
+            owner_id=owner_id,
+            wall_id=wall_id,
+            position=max((s.position for s in existing), default=-1) + 1,
+            corners=[[round(x, 4), round(y, 4)] for x, y in corners],
+            width_m=data.width_m,
+            height_m=data.height_m,
+        )
+        return self._repo.add_section(section)
+
+    def delete_section(self, owner_id: int, wall_id: int, section_id: int) -> None:
+        """Delete one of a wall's sections.
+
+        Args:
+            owner_id: The owner's ID.
+            wall_id: The wall's ID.
+            section_id: The section's ID.
+
+        Raises:
+            WallNotFound: If the owner has no such wall.
+            SectionNotFound: If the wall has no such section.
+        """
+        self._section(owner_id, wall_id, section_id)
+        self._repo.delete_section(owner_id, section_id)
+
+    def flat_section(self, owner_id: int, wall_id: int, section_id: int) -> bytes:
+        """Return a section of the photo straightened, as JPEG (F2.14).
+
+        Args:
+            owner_id: The owner's ID.
+            wall_id: The wall's ID.
+            section_id: The section's ID.
+
+        Returns:
+            JPEG bytes; proportions from the real size if known, otherwise estimated.
+
+        Raises:
+            WallNotFound: If the owner has no such wall.
+            SectionNotFound: If the wall has no such section.
+        """
+        wall, section = self._section(owner_id, wall_id, section_id)
+        corners = [(x, y) for x, y in section.corners]
+        size = geometry.plane_size(
+            corners, wall.photo_width, wall.photo_height, section.width_m, section.height_m
+        )
+        with self._media.open_for_analysis(owner_id, wall.photo_media_id) as path:
+            return geometry.flatten_jpeg(path, corners, size, FLAT_LONGEST_PX)
 
     # --- problems ----------------------------------------------------------------------------
 
@@ -282,10 +393,12 @@ class WallService:
         ]
 
     def detect_holds(self, owner_id: int, problem_id: int) -> int:
-        """Detect holds of the problem's colour and add them to the problem (F2.2).
+        """Detect holds and add them to the problem (F2.2, F2.15).
 
-        Holds already on the wall at the same place are reused, so detecting twice doesn't
-        create duplicates.
+        A problem with a colour gets holds of that colour; one without (on a gym or home wall)
+        gets every hold. With wall sections, only holds inside them count (ADR 009). Holds
+        already on the wall at the same place are reused, so detecting twice doesn't create
+        duplicates.
 
         Args:
             owner_id: The owner's ID.
@@ -298,11 +411,16 @@ class WallService:
             ProblemNotFound: If the owner has no such problem.
         """
         problem = self.get_problem(owner_id, problem_id)
-        if problem.colour is None:
-            return 0
         wall = self.get_wall(owner_id, problem.wall_id)
+        if not detection_available(wall, problem):
+            return 0
+        colour = HoldColour(problem.colour) if problem.colour else None
+        sections = [
+            [(x, y) for x, y in section.corners]
+            for section in self._repo.list_sections(owner_id, problem.wall_id)
+        ]
         with self._media.open_for_analysis(owner_id, wall.photo_media_id) as path:
-            candidates = self._detector.detect(path, HoldColour(problem.colour))
+            candidates = self._detector.detect(path, colour, sections)
         existing = self._repo.list_holds(owner_id, wall.id or 0)
         scale = max(wall.photo_width, wall.photo_height)
         new: list[Hold] = []
@@ -330,7 +448,8 @@ class WallService:
                 self._repo.set_role(owner_id, problem_id, hold.id, HoldRole.HOLD)
         problem.detected_count = len(candidates)
         self._repo.save_problem(problem)
-        logger.info("Problem %s: %d %s holds detected", problem_id, len(candidates), problem.colour)
+        what = problem.colour or "any-colour"
+        logger.info("Problem %s: %d %s holds detected", problem_id, len(candidates), what)
         return len(candidates)
 
     def add_hold(self, owner_id: int, problem_id: int, x: float, y: float) -> None:
@@ -410,7 +529,10 @@ class WallService:
         """
         problem = self.get_problem(owner_id, problem_id)
         hold_ids = list(self._repo.problem_roles(owner_id, problem_id))
+        videos = self._attempts.media_ids(owner_id, problem_id=problem_id) if self._attempts else []
         self._repo.delete_problem(owner_id, problem_id)
+        for media_id in videos:
+            self._media.delete(owner_id, media_id)
         holds = {hold.id: hold for hold in self._repo.list_holds(owner_id, problem.wall_id)}
         for hold_id in hold_ids:
             hold = holds.get(hold_id)
@@ -428,6 +550,13 @@ class WallService:
             tops=roles.count(HoldRole.TOP),
         )
 
+    def _section(self, owner_id: int, wall_id: int, section_id: int) -> tuple[Wall, WallSection]:
+        wall = self.get_wall(owner_id, wall_id)
+        for section in self._repo.list_sections(owner_id, wall_id):
+            if section.id == section_id:
+                return wall, section
+        raise SectionNotFound(section_id)
+
     def _wall_hold(self, owner_id: int, problem: Problem, hold_id: int) -> Hold:
         for hold in self._repo.list_holds(owner_id, problem.wall_id):
             if hold.id == hold_id:
@@ -439,6 +568,19 @@ class WallService:
         if problem.detected_count:
             problem.corrections += 1
             self._repo.save_problem(problem)
+
+
+def detection_available(wall: Wall, problem: Problem) -> bool:
+    """Whether a problem's holds can be detected: by colour, or every hold off outdoor rock.
+
+    Args:
+        wall: The problem's wall.
+        problem: The problem.
+
+    Returns:
+        True if the editor should offer detection.
+    """
+    return problem.colour is not None or wall.kind != WallKind.OUTDOOR
 
 
 def describe_angle(angle_deg: float) -> str:

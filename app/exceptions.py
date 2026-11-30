@@ -43,3 +43,19 @@ class HoldNotFound(SpotterError):
 
 class InvalidPhoto(SpotterError):
     """An upload isn't a usable photo (wrong format, unreadable or too large)."""
+
+
+class InvalidSection(SpotterError):
+    """Four tapped corners don't make a usable wall section."""
+
+
+class SectionNotFound(SpotterError):
+    """The owner has no section with the given ID on the wall."""
+
+
+class AttemptNotFound(SpotterError):
+    """The owner has no attempt with the given ID."""
+
+
+class InvalidVideo(SpotterError):
+    """An upload isn't a usable video (unreadable, too long or too large)."""

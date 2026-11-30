@@ -130,3 +130,20 @@ def for_display(measurements: BodyMeasurements, units: UnitSystem) -> DisplayMea
         span_ft, span_in = cm_to_feet_inches(measurements.arm_span_cm)
         span = f"{span_ft} ft {span_in:g} in"
     return DisplayMeasurements(f"{feet} ft {inches:g} in", weight, span)
+
+
+def format_size(width_m: float, height_m: float, units: UnitSystem) -> str:
+    """Show a width and height in the user's units, as they'd enter them.
+
+    Args:
+        width_m: Width in metres.
+        height_m: Height in metres.
+        units: The user's unit system.
+
+    Returns:
+        E.g. "420 × 250 cm" or "165.4 × 98.4 in".
+    """
+    if units is UnitSystem.METRIC:
+        return f"{width_m * 100:g} × {height_m * 100:g} cm"
+    to_in = 100 / CM_PER_INCH
+    return f"{width_m * to_in:.1f} × {height_m * to_in:.1f} in"

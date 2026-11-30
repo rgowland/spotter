@@ -1,9 +1,10 @@
-"""Evaluate hold detection against labelled wall photos (stage 2, ADR 006).
+"""Evaluate hold detection against labelled wall photos (stages 2-3, ADR 006, ADR 009).
 
 For each label in evaluation/labels/walls/ (files starting with "_" are skipped), runs the
 detector on the photo under EVAL_DATA_DIR and reports holds found, missed and false
 positives. "Corrections" is missed + false positives: the taps a user would need to fix
-the detection in the hold editor.
+the detection in the hold editor. A label with colour "any" tests finding every hold; labels
+may give wall sections, which limit detection to them as in the app.
 
 Usage:
     uv run python -m evaluation.hold_detection [--labels DIR] [--data DIR]
@@ -15,10 +16,13 @@ import sys
 from dataclasses import dataclass
 from pathlib import Path
 
+from PIL import Image
+
 from app.config import get_settings
 from app.interfaces import HoldDetector
 from app.schemas.wall import HoldColour
-from app.vision.holds import ColourHoldDetector
+from app.vision.holds import PhotoHoldDetector
+from app.vision.sections import order_corners
 from evaluation.schema import WallPhotoLabel, load_wall_label
 
 LABELS_DIR = Path(__file__).parent / "labels" / "walls"
@@ -66,7 +70,11 @@ def evaluate_photo(detector: HoldDetector, photo: Path, label: WallPhotoLabel) -
     Returns:
         The counts for this photo.
     """
-    candidates = detector.detect(photo, HoldColour(label.colour))
+    colour = None if label.colour == "any" else HoldColour(label.colour)
+    with Image.open(photo) as image:
+        width, height = image.size
+    sections = [order_corners(corners, width, height) for corners in label.sections]
+    candidates = detector.detect(photo, colour, sections)
     unmatched = [(c.x, c.y) for c in candidates]
     matched = 0
     for hold in label.holds:
@@ -144,7 +152,7 @@ def main(argv: list[str] | None = None) -> int:
     if data_dir is None:
         print("Set EVAL_DATA_DIR in .env or pass --data.", file=sys.stderr)
         return 1
-    results = evaluate_all(ColourHoldDetector(), args.labels, data_dir)
+    results = evaluate_all(PhotoHoldDetector(), args.labels, data_dir)
     if not results:
         print(f"No wall-photo labels in {args.labels}.", file=sys.stderr)
         return 1

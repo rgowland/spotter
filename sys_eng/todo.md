@@ -15,27 +15,27 @@ See the [implementation plan](implementation_plan.md#stage-3--video-intake-v03).
 - [x] Baseline stage 3 parts of `interfaces.md` (`AttemptRepository`, `WallRepository` sections, `HoldDetector` colour optional), `database.md` (WALL_SECTION, ATTEMPT), `pipeline.md` (intake steps), `api.md` (stage 3 routes); `structure.md` amended
 
 ### Build: walls
-- [ ] Wall-section tool: tap four corners per flat section; perspective correction per section
-- [ ] Hold detection only inside sections
-- [ ] Colour-blind "find all holds" detector for home walls behind `HoldDetector`
-- [ ] Editor and scale tool working with sections
+- [x] Wall-section tool: tap four corners per flat section; perspective correction per section; straightened view
+- [x] Hold detection only inside sections (2% edge margin)
+- [x] Colour-blind "find all holds" detector for home walls behind `HoldDetector` (`PhotoHoldDetector`, settings in `vision/hold_finding.yaml`)
+- [x] Editor and scale tool working with sections (tap-mode switch on the wall page)
 
 ### Build: video
-- [ ] Upload with ffmpeg conversion to H.264 MP4 at a fixed frame rate
-- [ ] Quality checks (climber in frame, lighting, camera movement) with reasons
-- [ ] Register the problem's holds into the video frames
-- [ ] Filming guidance page; delete a video and everything derived from it
-- [ ] Analysis as a background job with a status display
+- [x] Upload (streamed) with ffmpeg conversion to H.264 MP4 at a fixed frame rate, no audio or metadata; original deleted
+- [x] Quality checks (dark, bright, camera moved, no climber, out of frame, short, low resolution) with reasons
+- [x] Register the problem's holds into the video (SIFT per section, manual corners fallback); holds drawn over the video
+- [x] Filming guidance page; delete a video and everything derived from it (also with its problem or wall)
+- [x] Intake as a background task with a status display polled by HTMX; interrupted jobs marked failed at startup
 
 ### Evaluate, document, close
-- [ ] Hold detection on labelled home-wall photos with sections, compared with stage 2 _(carried from v0.2: real labelled photos still needed)_
-- [ ] Registration checked on the test videos
-- [ ] Quality gate (ruff, mypy, pytest ≥ 90%), contract and e2e tiers pass
-- [ ] User manual: stage 3 features and Try it scenarios
-- [ ] README, Developer's Guide, tech stack, structure, diagrams, `.env.example` updated
+- [ ] Hold detection on labelled home-wall photos with sections, compared with stage 2: evaluation supports `colour: any` and sections; synthetic home wall 16/16 found with 0 false; real home-wall photo about 65 found by eye. **Real labelled photos still needed** _(carried from v0.2)_
+- [x] Registration checked on the synthetic test videos (hold positions within 0.05% of the truth); real consented videos still needed (R-12)
+- [x] Quality gate (ruff, mypy, pytest ≥ 90%), contract and e2e tiers pass (317 tests, 97% coverage; 73 contract + e2e; 78 req-tagged)
+- [x] User manual: wall sections, any-colour problems, attempt videos, filming, and six stage 3 Try it scenarios
+- [x] README, Developer's Guide, tech stack, structure, diagrams, `.env.example`, evaluation README updated
 - [ ] Review and merge the stage 3 pull request
 - [ ] Demo the Try it scenarios on a fresh checkout
-- [ ] Update the risks and issues register
+- [x] Update the risks and issues register (R-02, R-03, R-04, R-07, R-09)
 - [ ] Close: archive stage 3 to `archive/v0.3.md`
 
 ## Backlog

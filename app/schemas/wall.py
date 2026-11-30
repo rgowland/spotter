@@ -106,6 +106,35 @@ class ReferenceLine(BaseModel):
         return self
 
 
+SECTION_MIN_M = 0.2
+SECTION_MAX_M = 30.0
+MAX_SECTIONS = 6
+
+
+class SectionInput(BaseModel):
+    """Four tapped corners (any order) and, optionally, the section's real size."""
+
+    corners: Annotated[list[Point], Field(min_length=4, max_length=4)]
+    width_m: Annotated[float, Field(ge=SECTION_MIN_M, le=SECTION_MAX_M)] | None = None
+    height_m: Annotated[float, Field(ge=SECTION_MIN_M, le=SECTION_MAX_M)] | None = None
+
+    @model_validator(mode="after")
+    def _both_or_neither(self) -> "SectionInput":
+        if (self.width_m is None) != (self.height_m is None):
+            raise ValueError("Enter both the width and the height, or neither")
+        return self
+
+
+class SectionView(BaseModel):
+    """A wall section as pages show it."""
+
+    id: int
+    number: int
+    corners: list[tuple[float, float]]
+    width_m: float | None
+    height_m: float | None
+
+
 class WallAngle(BaseModel):
     """Wall angle in degrees from vertical: negative is slab, positive is overhang."""
 

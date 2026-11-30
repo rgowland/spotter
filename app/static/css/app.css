@@ -98,3 +98,23 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .mode-picker { flex-direction: row; flex-wrap: wrap; gap: 4px 16px; }
 .editor-summary { margin: 12px 0 4px; }
 details summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; }
+
+/* Wall sections (stage 3, ADR 009) */
+.section polygon { fill: rgba(186, 104, 200, 0.08); stroke: #ce93d8; stroke-width: 3; stroke-dasharray: 10 6; vector-effect: non-scaling-stroke; pointer-events: none; }
+.section text { fill: #ce93d8; font-weight: 700; paint-order: stroke; stroke: #101418; stroke-width: 4; vector-effect: non-scaling-stroke; pointer-events: none; }
+.section-draft { fill: #ce93d8; }
+.section-draft-shape { fill: rgba(186, 104, 200, 0.15); stroke: #ce93d8; stroke-width: 3; vector-effect: non-scaling-stroke; }
+.section-list { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.section-list li { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.size-fields { display: grid; grid-template-columns: max-content minmax(0, 12rem); gap: 8px 12px; align-items: center; }
+
+/* Attempts (stage 3, ADR 010) */
+.attempt-list, .quality-list { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.attempt-list { list-style: none; padding: 0; }
+.video-stage { position: relative; width: 100%; background: #0c1014; border-radius: 10px; overflow: hidden; }
+.video-stage video { position: absolute; inset: 0; width: 100%; height: 100%; }
+.video-overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.video-hold circle { fill: none; stroke: var(--accent); stroke-width: 3; vector-effect: non-scaling-stroke; }
+.video-hold.role-start circle { stroke: #4caf50; }
+.video-hold.role-top circle { stroke: #ffd54f; }
+.guide { display: flex; flex-direction: column; gap: 10px; padding-left: 22px; }

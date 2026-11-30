@@ -33,7 +33,13 @@
     }
   }
 
+  function active() {
+    const mode = document.querySelector('input[name="tap-mode"]:checked');
+    return !mode || mode.value === "scale";
+  }
+
   svg.addEventListener("click", function (event) {
+    if (!active()) return;
     if (points.length === 2) points = [];
     points.push(window.spotterPhotoPoint(svg, event));
     ["x1", "y1", "x2", "y2"].forEach((name) => (field(name).value = ""));

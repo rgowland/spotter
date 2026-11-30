@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from app.main import create_app
+from app.storage.media_fs import FileSystemMediaStore
 from tests.conftest import make_settings, sign_up
 from tests.images import HOME_HOLDS, HOME_SECTION, home_wall_photo
 from tests.videos import make_video, photo_point_in_video, probe
@@ -38,6 +39,10 @@ def _problem(client: TestClient, *, sections: bool = False, holds: bool = True) 
         for x, y in HOME_HOLDS[:4]:
             edit(client, problem_id, action="add", x=x, y=y)
     return problem_id
+
+
+def _media(app: FastAPI) -> FileSystemMediaStore:
+    return FileSystemMediaStore(app.state.settings.media_dir)
 
 
 def _upload(client: TestClient, problem_id: int, path: Path) -> int:
@@ -144,11 +149,11 @@ def test_deleting_an_attempt_removes_its_video_and_frame(
 ) -> None:
     problem_id = _problem(client)
     attempt_id = _upload(client, problem_id, make_video(videos / "a.mp4"))
-    media_before = set(app.state.media_store.list_ids(1))
+    media_before = set(_media(app).list_ids(1))
     response = client.post(f"/attempts/{attempt_id}/delete", follow_redirects=False)
     assert response.status_code == 303
     assert client.get(f"/attempts/{attempt_id}").status_code == 404
-    removed = media_before - set(app.state.media_store.list_ids(1))
+    removed = media_before - set(_media(app).list_ids(1))
     assert len(removed) == 2  # the converted video and the background frame
     assert f"/attempts/{attempt_id}" not in client.get(f"/problems/{problem_id}").text
 
@@ -161,7 +166,7 @@ def test_deleting_the_problem_removes_its_videos(
     _upload(client, problem_id, make_video(videos / "a.mp4"))
     photo_only = 1
     client.post(f"/problems/{problem_id}/delete")
-    assert len(list(app.state.media_store.list_ids(1))) == photo_only
+    assert len(list(_media(app).list_ids(1))) == photo_only
 
 
 @pytest.mark.req("REQ-VID-001")

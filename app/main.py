@@ -13,17 +13,28 @@ from sqlalchemy import Engine
 
 from app.config import Settings, get_settings
 from app.db import create_db_engine, init_db
-from app.exceptions import HoldNotFound, NotAuthenticated, ProblemNotFound, WallNotFound
+from app.exceptions import (
+    AttemptNotFound,
+    HoldNotFound,
+    NotAuthenticated,
+    ProblemNotFound,
+    SectionNotFound,
+    WallNotFound,
+)
 from app.logging_config import configure_logging
-from app.routes import account, auth, health, pages, walls
+from app.routes import account, attempts, auth, health, pages, walls
 from app.services.accounts import AccountService
+from app.services.attempts import AttemptService, VideoLimits, ffmpeg_missing
 from app.services.walls import WallService
+from app.storage.attempt_repository import SqlAttemptRepository
 from app.storage.media_fs import FileSystemMediaStore
 from app.storage.repository import SqlAccountRepository
 from app.storage.wall_repository import SqlWallRepository
-from app.vision.holds import ColourHoldDetector
+from app.vision.holds import PhotoHoldDetector
 
 logger = logging.getLogger(__name__)
+
+BYTES_PER_MB = 1024 * 1024
 
 _APP_DIR = Path(__file__).parent
 PROTOTYPE_WARNING = (
@@ -64,9 +75,35 @@ def build_wall_service(settings: Settings, engine: Engine) -> WallService:
     return WallService(
         repository=SqlWallRepository(engine),
         media_store=FileSystemMediaStore(settings.media_dir),
-        detector=ColourHoldDetector(),
+        detector=PhotoHoldDetector(),
         photo_max_px=settings.photo_max_px,
-        upload_max_bytes=settings.upload_max_mb * 1024 * 1024,
+        upload_max_bytes=settings.upload_max_mb * BYTES_PER_MB,
+        attempts=SqlAttemptRepository(engine),
+    )
+
+
+def build_attempt_service(settings: Settings, engine: Engine) -> AttemptService:
+    """Assemble the attempt service with its storage and video settings.
+
+    Args:
+        settings: Application settings.
+        engine: The database engine.
+
+    Returns:
+        The attempt service.
+    """
+    return AttemptService(
+        repository=SqlAttemptRepository(engine),
+        walls=SqlWallRepository(engine),
+        media_store=FileSystemMediaStore(settings.media_dir),
+        limits=VideoLimits(
+            ffmpeg_path=settings.ffmpeg_path,
+            fps=settings.video_fps,
+            max_px=settings.video_max_px,
+            max_seconds=settings.video_max_seconds,
+            upload_max_bytes=settings.video_upload_max_mb * BYTES_PER_MB,
+        ),
+        work_dir=settings.data_dir / "work",
     )
 
 
@@ -93,15 +130,30 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.templates = templates
     app.state.account_service = build_account_service(settings, engine)
     app.state.wall_service = build_wall_service(settings, engine)
+    app.state.attempt_service = build_attempt_service(settings, engine)
 
     app.mount("/static", StaticFiles(directory=_APP_DIR / "static"), name="static")
     app.add_exception_handler(NotAuthenticated, _redirect_to_login)
-    for not_found in (WallNotFound, ProblemNotFound, HoldNotFound):
+    for not_found in (
+        WallNotFound,
+        ProblemNotFound,
+        HoldNotFound,
+        SectionNotFound,
+        AttemptNotFound,
+    ):
         app.add_exception_handler(not_found, _not_found)
-    for module in (health, pages, auth, account, walls):
+    for module in (health, pages, auth, account, walls, attempts):
         app.include_router(module.router)
 
     logger.warning(PROTOTYPE_WARNING)
+    if ffmpeg_missing(settings.ffmpeg_path):
+        logger.warning(
+            "ffmpeg/ffprobe not found (FFMPEG_PATH=%s): video uploads will fail",
+            settings.ffmpeg_path,
+        )
+    interrupted = app.state.attempt_service.fail_unfinished()
+    if interrupted:
+        logger.warning("%d attempt(s) were interrupted by a restart and marked failed", interrupted)
     logger.info("Spotter started; data in %s, logs in %s", settings.data_dir, settings.log_dir)
     return app
 
@@ -111,7 +163,7 @@ async def _redirect_to_login(_request: Request, _exc: Exception) -> RedirectResp
 
 
 async def _not_found(_request: Request, _exc: Exception) -> HTMLResponse:
-    """Another user's (or a missing) wall, problem or hold looks the same: not found."""
+    """Another user's (or a missing) wall, section, problem, hold or attempt: not found."""
     return HTMLResponse("<h1>Not found</h1>", status_code=status.HTTP_404_NOT_FOUND)
 
 

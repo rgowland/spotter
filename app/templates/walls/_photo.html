@@ -1,11 +1,18 @@
 {#- The wall photo with its holds drawn on top (ADR 008). Hold positions are 0-1 fractions. -#}
-{% macro photo_svg(wall, holds, css_class, edit_url=none) -%}
+{% macro photo_svg(wall, holds, css_class, edit_url=none, sections=[]) -%}
 {%- set w = wall.photo_width -%}
 {%- set h = wall.photo_height -%}
 {%- set r = [w, h] | max * 0.012 -%}
 <svg class="wall-photo {{ css_class }}" viewBox="0 0 {{ w }} {{ h }}"{% if edit_url %} data-edit-url="{{ edit_url }}"{% endif %}
      role="img" aria-label="Photo of {{ wall.name }} with its holds marked">
   <image href="/walls/{{ wall.id }}/photo" x="0" y="0" width="{{ w }}" height="{{ h }}"></image>
+  {%- for section in sections %}
+  <g class="section" data-section-id="{{ section.id }}">
+    <title>Section {{ section.number }}</title>
+    <polygon points="{% for x, y in section.corners %}{{ '%.1f' | format(x * w) }},{{ '%.1f' | format(y * h) }} {% endfor %}"></polygon>
+    <text x="{{ '%.1f' | format(section.corners[0][0] * w + r * 1.5) }}" y="{{ '%.1f' | format(section.corners[0][1] * h + r * 3) }}" font-size="{{ '%.0f' | format(r * 2.5) }}">{{ section.number }}</text>
+  </g>
+  {%- endfor %}
   {%- for hold in holds %}
   {%- set role = hold.role or "none" %}
   <g class="hold role-{{ role }}" data-hold-id="{{ hold.id }}" data-role="{{ role }}" data-x="{{ '%.4f' | format(hold.x) }}" data-y="{{ '%.4f' | format(hold.y) }}">
