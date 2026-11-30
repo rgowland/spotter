@@ -305,6 +305,8 @@ What becomes easier, harder or riskier as a result?
 - [006 — Colour segmentation for hold detection, with manual correction](decisions/006-hold-detection-colour-segmentation.md)
 - [007 — Email and password login, Argon2 hashing, server-side sessions](decisions/007-authentication-argon2-server-side-sessions.md)
 - [008 — Walls, holds and problems; photo handling; hold editor](decisions/008-walls-holds-problems-and-photo-handling.md)
+- [009 — Wall sections, perspective correction and finding every hold](decisions/009-wall-sections-perspective-and-finding-all-holds.md) (amends 008, extends 006)
+- [010 — Video intake: conversion, background jobs, quality checks and registration](decisions/010-video-intake-quality-checks-and-registration.md)
 
 **Still needed:** where processing runs for the MVP, key management, mobile framework and an IK/physics library. See the [tech stack](architecture/tech_stack.md#decisions-needed) and the [implementation plan](implementation_plan.md).
 

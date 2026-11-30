@@ -8,11 +8,11 @@ See the [implementation plan](implementation_plan.md#stage-3--video-intake-v03).
 
 ### Kickoff
 - [x] Close stage 2: archive v0.2; plan changes from real home-wall photos (REQ-WALL-007–010 in the PRD, functions F2.14–F2.17, I-19, R-03)
-- [ ] Resolve stage 3 issues and review its risks (R-03 hold detection, R-04 outdoor, I-13 scale accuracy, I-02 registration)
-- [ ] ADR (amends ADR 008): how holds and scale are stored once walls have sections
-- [ ] Kickoff decisions for video: ffmpeg packaging, background job runner, quality-check thresholds, registration method
-- [ ] Acceptance tests for REQ-WALL-007, REQ-WALL-008, REQ-VID-001, REQ-VID-008, REQ-VID-009 (tagged `@pytest.mark.req`)
-- [ ] Baseline stage 3 parts of `interfaces.md`, `database.md`, `pipeline.md`, `api.md`
+- [x] Resolve stage 3 issues and review its risks: I-19 resolved by the PRD change; I-02 already resolved (REQ-VID-008/009); R-04 hand-held video caught by the camera-moved check; R-07 video location stripped too; R-09 no audio kept, background frame has no climber; R-12 still open
+- [x] [ADR 009](decisions/009-wall-sections-perspective-and-finding-all-holds.md): sections (four corners, optional size), holds stay in photo coordinates, detection only inside sections, finding every hold by difference from the wall
+- [x] [ADR 010](decisions/010-video-intake-quality-checks-and-registration.md): system ffmpeg, keep only the converted copy (no audio or metadata); `BackgroundTasks` with status in the DB; quality checks with a motion-based climber check; SIFT registration per section with a manual-corners fallback; Range requests through the service
+- [x] Acceptance tests for REQ-WALL-007, REQ-WALL-008, REQ-VID-001, REQ-VID-008, REQ-VID-009 (tagged `@pytest.mark.req`; synthetic home wall and ffmpeg-rendered test videos)
+- [x] Baseline stage 3 parts of `interfaces.md` (`AttemptRepository`, `WallRepository` sections, `HoldDetector` colour optional), `database.md` (WALL_SECTION, ATTEMPT), `pipeline.md` (intake steps), `api.md` (stage 3 routes); `structure.md` amended
 
 ### Build: walls
 - [ ] Wall-section tool: tap four corners per flat section; perspective correction per section
