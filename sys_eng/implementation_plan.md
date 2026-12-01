@@ -247,19 +247,20 @@ These stages will be broken down in detail when they're next. Each still follows
 | **9 — Production security and platform** | Encryption at rest with per-user keys and decryption only inside the analysis window (F8.5, F8.6); TLS (F8.7); hardened login, email password reset (REQ-ACC-005); audit logging; data-protection compliance (injury history is health data) | ADR: where processing runs for the MVP (device, server or both), superseding ADR 001; ADR: key management |
 | **10 — MVP launch** | iOS and Android apps; guided in-camera filming frame (F3.1); onboarding on phone; consent before upload (F8.2) | ADR: mobile framework |
 | **Release 2** | System boards with pre-mapped layouts and grade progress; guided workouts (interval timer, rep recording); IRCRA test battery on demand and random spot tests in workouts; fitness stats and wearables; plus the five requirements deferred from the MVP (next section) | Board licensing; finger-safety approach before IRCRA tests 3 and 4 |
-| **Release 3** | Move feasibility checks (shared body model + IK, possibly MuJoCo/mink); problem generation; hold repositioning by grid ID; social, sharing and coach review; finger training | ADR: IK/physics library; safety approach for finger training |
+| **Release 3** | Move feasibility checks (shared body model + IK, possibly MuJoCo/mink); planning new problems with the body model and feasibility ratings (REQ-BETA-004, F10.6); problem generation; hold repositioning by grid ID; social, sharing and coach review; finger training | ADR: IK/physics library; safety approach for finger training |
 
 ### Release 2 — requirements deferred from the MVP
 
-REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007 and REQ-WALL-004 were moved out of the MVP (register I-16). The detail worked out for them is kept here for when release 2 is planned. Natural groupings: the reference grid fits with system boards (both use grid IDs); body proportions, muscle estimates and problem beta fit with the IRCRA tests and stats as a "measure and compare" theme.
+REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007 and REQ-WALL-004 were moved out of the MVP (register I-16). The detail worked out for them is kept here for when release 2 is planned, together with the beta planner (REQ-BETA-001 to REQ-BETA-003, added 1 Dec 2026). Natural groupings: the reference grid fits with system boards (both use grid IDs); body proportions, muscle estimates, problem beta and the beta planner fit with the IRCRA tests and stats as a "measure and compare" theme.
 
 | Area | Work |
 |---|---|
-| Requirements | REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007, REQ-WALL-004 |
-| Functions | F1.10–F1.11 (photo), F4.7, F2.10, F3.5, F3.6, F4.8, F5.6, F5.7, F2.6–F2.8 |
-| Build | Body proportions from a calibration photo; muscle engagement estimate feeding plan focuses; video stabilisation and holds inferred from limb stops (outdoor); problem beta (upload with consent confirmation, analysis with the beta climber's proportions, move matching by holds, reach check against the user's body model, side-by-side playback); bolt-hole grid with IDs and grid editor. Build body proportions before problem beta |
-| Evaluate | Inferred holds against hand-tagged ones; muscle estimates reviewed by coaches (optionally checked offline with OpenSim); beta reach labels checked with pairs of climbers of different heights on the same problem; grid detection on real walls, checking the grid is the T-nuts the holds are bolted to and not plank screws (spike, 30 Nov 2026) |
-| User manual | Calibration photo, muscle engagement view, outdoor analysis without tagging, adding and comparing problem beta (including consent), wall grid and hold IDs |
+| Requirements | REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007, REQ-WALL-004, REQ-BETA-001 – REQ-BETA-003 |
+| Functions | F1.10–F1.11 (photo), F4.7, F2.10, F3.5, F3.6, F4.8, F5.6, F5.7, F2.6–F2.8, F10.1–F10.5 |
+| Build | Body proportions from a calibration photo; muscle engagement estimate feeding plan focuses; video stabilisation and holds inferred from limb stops (outdoor); problem beta (upload with consent confirmation, analysis with the beta climber's proportions, move matching by holds, reach check against the user's body model, side-by-side playback); bolt-hole grid with IDs and grid editor; beta planner (posable ragdoll on a wall section with IK and joint limits, centre of gravity and base of support, weight share and muscle demand per pose, saved and animated move sequences, starting poses taken from analysed attempts). Build body proportions before problem beta, and the muscle estimate before the beta planner, which reuses it |
+| Evaluate | Inferred holds against hand-tagged ones; muscle estimates reviewed by coaches (optionally checked offline with OpenSim); beta reach labels checked with pairs of climbers of different heights on the same problem; grid detection on real walls, checking the grid is the T-nuts the holds are bolted to and not plank screws (spike, 30 Nov 2026); beta planner: poses rebuilt by hand compared with the same moments in analysed attempts (centre of gravity and contacts), and coaches judging whether the balance and muscle readouts match what the move feels like |
+| User manual | Calibration photo, muscle engagement view, outdoor analysis without tagging, adding and comparing problem beta (including consent), wall grid and hold IDs, beta planner (posing, reading the balance and muscle view, building and playing a sequence, and its limits) |
+| Decisions needed first | ADR: beta planner rendering (2D in the wall plane with a depth control, or 3D with e.g. three.js) and IK approach (in-house SciPy solver or MuJoCo/mink, see tech stack); register I-20 |
 
 **Try it:**
 - Take a calibration photo and compare the estimated arm span with your measured one.
@@ -268,6 +269,9 @@ REQ-BODY-002, REQ-VID-005, REQ-VID-006, REQ-VID-007 and REQ-WALL-004 were moved 
 - Add a video of a taller friend on a problem you've attempted (with their agreement and height), play the two side by side, and find the moves flagged as needing more reach than you have.
 - Add a beta video from a climber of similar height and see where your hold sequence or hip position differs.
 - Generate a grid on your home wall and describe a problem by hold IDs (e.g. "start D3 + F3, top K18").
+- Open a problem in the beta planner, drag the ragdoll's hands and feet onto the start holds, and see where its centre of gravity sits; move the hips towards the wall and watch the balance and muscle readout change.
+- Build two betas for the same crux (e.g. a drop knee and a high step), play each as an animation, and compare which muscles they demand.
+- Pick a moment in an analysed attempt, open it in the beta planner, and try a different next move from there.
 
 ## Risks to the plan
 
