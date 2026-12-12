@@ -42,3 +42,4 @@ See the [implementation plan](implementation_plan.md#stage-3--video-intake-v03).
 
 - Collect and label consented evaluation videos (indoor, home wall, outdoor); needed by stages 4–5 (R-12) _(deferred from v0.0)_
 - Collect a small set of labelled wall photos (gym, home wall, outdoor; no people in shot) under `EVAL_DATA_DIR`; first candidate: the straight-on home-wall photo from 30 Nov 2026
+- [x] *(Jess Hawthorne)* Exploration: prototype standalone YouTube video download & Stage 3 quality-check workflow (`scripts/download_video.py`, `tests/unit/scripts/test_download_video.py`, `notebooks/video_quick_check.ipynb`, `notebooks/README.md`) using Homebrew `yt-dlp` and `ffmpeg` without modifying `pyproject.toml`/`uv.lock` or `app/`; verified on `https://www.youtube.com/shorts/da332Qv5HSM` — ready for review on whether to keep `download_video.py` in `scripts/`
