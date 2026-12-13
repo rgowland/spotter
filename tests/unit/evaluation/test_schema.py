@@ -61,3 +61,17 @@ def test_unknown_fields_are_rejected() -> None:
     data["unexpected"] = True
     with pytest.raises(ValidationError):
         VideoLabel.model_validate(data)
+
+
+def test_downloaded_video_with_owner_permission_is_accepted() -> None:
+    data = example_data()
+    data["consent"]["basis"] = "copyright_owner"
+    data["consent"]["source_url"] = "https://www.youtube.com/shorts/da332Qv5HSM"
+    assert VideoLabel.model_validate(data).consent.basis == "copyright_owner"
+
+
+def test_downloaded_video_without_its_source_is_rejected() -> None:
+    data = example_data()
+    data["consent"]["basis"] = "copyright_owner"
+    with pytest.raises(ValidationError, match="source_url"):
+        VideoLabel.model_validate(data)

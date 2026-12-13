@@ -1,7 +1,12 @@
 """Download a single video (e.g. from YouTube) to a local folder using yt-dlp.
 
+Only download videos you have permission to use: the copyright owner (usually the uploader) must
+have agreed. The script refuses to run until you confirm this, and records the confirmation in a
+`<id>.permission.json` file next to the video.
+
 Usage:
-    uv run python -m scripts.download_video https://www.youtube.com/shorts/da332Qv5HSM
+    uv run python -m scripts.download_video --confirm-permission \
+        https://www.youtube.com/shorts/da332Qv5HSM
 """
 
 import argparse
@@ -10,7 +15,8 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -19,6 +25,10 @@ FALLBACK_YT_DLP = Path("/opt/homebrew/bin/yt-dlp")
 FALLBACK_FFMPEG = Path("/opt/homebrew/bin/ffmpeg")
 INFO_TIMEOUT_S = 60
 DOWNLOAD_TIMEOUT_S = 15 * 60
+PERMISSION_MESSAGE = (
+    "Confirm you have permission from the video's copyright owner before downloading it "
+    "(--confirm-permission, or permission_confirmed=True)."
+)
 
 
 class DownloadError(RuntimeError):
@@ -138,10 +148,32 @@ def fetch_video_info(url: str, *, yt_dlp_path: str = "yt-dlp") -> VideoMetadata:
     )
 
 
+def permission_record_path(video: Path) -> Path:
+    """Return where the permission record for a downloaded video is kept.
+
+    Args:
+        video: Path to the downloaded video.
+
+    Returns:
+        Path of the JSON file beside it, `<id>.permission.json`.
+    """
+    return video.with_suffix(".permission.json")
+
+
+def _record_permission(video: Path, info: VideoMetadata) -> None:
+    record = {
+        **asdict(info),
+        "permission": "confirmed by the user: the copyright owner agreed to this use",
+        "confirmed_on": date.today().isoformat(),
+    }
+    permission_record_path(video).write_text(json.dumps(record, indent=2) + "\n")
+
+
 def download_video(
     url: str,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     *,
+    permission_confirmed: bool,
     max_height: int = 720,
     overwrite: bool = False,
     yt_dlp_path: str = "yt-dlp",
@@ -152,6 +184,8 @@ def download_video(
     Args:
         url: Video URL (e.g. YouTube watch or Shorts URL).
         output_dir: Directory where the downloaded MP4 is stored.
+        permission_confirmed: The user confirms the copyright owner agreed to this use. Nothing
+            is downloaded without it; the confirmation is recorded beside the video.
         max_height: Maximum video height in pixels (default 720).
         overwrite: Whether to re-download if the target file already exists.
         yt_dlp_path: yt-dlp command name or path.
@@ -160,6 +194,8 @@ def download_video(
     Returns:
         Path to the downloaded MP4 file.
     """
+    if not permission_confirmed:
+        raise DownloadError(PERMISSION_MESSAGE)
     if max_height <= 0:
         raise DownloadError("max_height must be positive.")
     target_url = _validate_url(url)
@@ -170,6 +206,7 @@ def download_video(
     info = fetch_video_info(target_url, yt_dlp_path=yt_dlp)
     expected_mp4 = output_dir / f"{info.id}.mp4"
     if expected_mp4.is_file() and not overwrite:
+        _record_permission(expected_mp4, info)
         return expected_mp4
 
     fmt = f"bv*[height<={max_height}]+ba/b[height<={max_height}]/b"
@@ -197,6 +234,7 @@ def download_video(
     downloaded = Path(printed_lines[-1]) if printed_lines else expected_mp4
     if not downloaded.is_file():
         raise DownloadError(f"Expected downloaded video at {downloaded}, but it was not created.")
+    _record_permission(downloaded, info)
     return downloaded
 
 
@@ -225,6 +263,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Maximum video height in pixels (default: 720)",
     )
     parser.add_argument(
+        "--confirm-permission",
+        action="store_true",
+        help="Confirm the video's copyright owner agreed to this use (required)",
+    )
+    parser.add_argument(
         "--overwrite",
         action="store_true",
         help="Re-download even if the MP4 already exists in output-dir",
@@ -234,6 +277,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         path = download_video(
             args.url,
             output_dir=args.output_dir,
+            permission_confirmed=args.confirm_permission,
             max_height=args.max_height,
             overwrite=args.overwrite,
         )

@@ -17,6 +17,7 @@ Contributors who supply photos and videos get [the photos and videos we need](..
 
 
 - **Consent first.** Only label videos whose climber has signed the [consent template](consent_template.md). The schema rejects label files without recorded consent.
+- **Downloaded videos** (e.g. from YouTube, via `scripts/download_video.py`): for now, the person downloading confirms the video's copyright owner agreed to this use (decision of 13 Dec 2026, register R-06). Record it in the label as `"basis": "copyright_owner"` with the video's `source_url`; the script keeps the confirmation beside the video in `<id>.permission.json`. Store the video under `EVAL_DATA_DIR` like any other, never in git.
 - **Pseudonyms only.** Label files identify climbers by pseudonym (e.g. `climber-001`), never by name.
 - **Relative paths.** `video_file` is relative to `EVAL_DATA_DIR`; the schema rejects absolute paths.
 - Files whose names start with `_` (like `_example.json`) are examples, not real labels.

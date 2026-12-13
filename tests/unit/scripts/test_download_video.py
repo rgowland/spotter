@@ -103,8 +103,9 @@ def test_download_video_returns_existing_when_not_overwriting(
         raise AssertionError("subprocess.run should not be called when file already exists")
 
     monkeypatch.setattr(subprocess, "run", fail_if_called)
-    out = run_download(SAMPLE_URL, output_dir=tmp_path)
+    out = run_download(SAMPLE_URL, output_dir=tmp_path, permission_confirmed=True)
     assert out == existing
+    assert download_video.permission_record_path(existing).is_file()
 
 
 def test_download_video_invokes_yt_dlp_and_returns_path(
@@ -122,7 +123,7 @@ def test_download_video_invokes_yt_dlp_and_returns_path(
         return _completed(stdout=f"{target}\n")
 
     monkeypatch.setattr(subprocess, "run", fake_run)
-    out = run_download(SAMPLE_URL, output_dir=tmp_path, max_height=720)
+    out = run_download(SAMPLE_URL, output_dir=tmp_path, permission_confirmed=True, max_height=720)
     assert out == target
     assert "--merge-output-format" in seen_commands[0]
     assert "bv*[height<=720]+ba/b[height<=720]/b" in seen_commands[0]
@@ -130,7 +131,7 @@ def test_download_video_invokes_yt_dlp_and_returns_path(
 
 def test_download_video_rejects_invalid_height(tmp_path: Path) -> None:
     with pytest.raises(DownloadError, match="max_height"):
-        run_download(SAMPLE_URL, output_dir=tmp_path, max_height=0)
+        run_download(SAMPLE_URL, output_dir=tmp_path, permission_confirmed=True, max_height=0)
 
 
 def test_main_cli_success_and_error(
@@ -138,12 +139,52 @@ def test_main_cli_success_and_error(
 ) -> None:
     target = tmp_path / "da332Qv5HSM.mp4"
     monkeypatch.setattr(download_video, "download_video", lambda *_args, **_kwargs: target)
-    assert main([SAMPLE_URL, "-o", str(tmp_path)]) == 0
+    assert main([SAMPLE_URL, "--confirm-permission", "-o", str(tmp_path)]) == 0
     assert str(target) in capsys.readouterr().out
 
     def raise_error(*_args: object, **_kwargs: object) -> Path:
         raise DownloadError("boom")
 
     monkeypatch.setattr(download_video, "download_video", raise_error)
-    assert main([SAMPLE_URL]) == 1
+    assert main([SAMPLE_URL, "--confirm-permission"]) == 1
     assert "boom" in capsys.readouterr().err
+
+
+def test_download_video_refuses_without_permission(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    def fail_if_called(*_args: object, **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        raise AssertionError("nothing should run before permission is confirmed")
+
+    monkeypatch.setattr(subprocess, "run", fail_if_called)
+    with pytest.raises(DownloadError, match="permission"):
+        run_download(SAMPLE_URL, output_dir=tmp_path, permission_confirmed=False)
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_download_records_the_permission_beside_the_video(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _patch_binaries(monkeypatch)
+    _patch_info(monkeypatch)
+    target = tmp_path / "da332Qv5HSM.mp4"
+
+    def fake_run(_command: list[str], **_kwargs: object) -> subprocess.CompletedProcess[str]:
+        target.write_bytes(b"fake-mp4")
+        return _completed(stdout=f"{target}\n")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    run_download(SAMPLE_URL, output_dir=tmp_path, permission_confirmed=True)
+    record = json.loads((tmp_path / "da332Qv5HSM.permission.json").read_text())
+    assert record["webpage_url"] == SAMPLE_URL
+    assert record["uploader"] == "Test"
+    assert "copyright owner" in record["permission"]
+    assert record["confirmed_on"]
+
+
+def test_cli_refuses_without_confirm_permission(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert main([SAMPLE_URL, "-o", str(tmp_path)]) == 1
+    assert "--confirm-permission" in capsys.readouterr().err
+    assert list(tmp_path.iterdir()) == []

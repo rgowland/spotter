@@ -48,17 +48,28 @@ class FaultType(StrEnum):
     FEET_CUTTING_LOOSE = "feet_cutting_loose"
 
 
+class ConsentBasis(StrEnum):
+    """How consent to use the video was obtained."""
+
+    SIGNED_FORM = "signed_form"  # the filmed climber signed the consent template
+    COPYRIGHT_OWNER = "copyright_owner"  # a downloaded video; the user confirmed the owner agreed
+
+
 class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
 
 class Consent(_Strict):
-    """Record of the filmed climber's consent. Climbers are identified by pseudonym only."""
+    """Record of consent to use the video. Climbers are identified by pseudonym only."""
 
     climber_pseudonym: str = Field(min_length=1)
     consented: bool
     consent_date: date
     scope: list[str] = Field(min_length=1, description="What the video may be used for")
+    basis: ConsentBasis = ConsentBasis.SIGNED_FORM
+    source_url: str | None = Field(
+        default=None, description="Where a downloaded video came from (copyright_owner basis)"
+    )
 
     @field_validator("consented")
     @classmethod
@@ -66,6 +77,12 @@ class Consent(_Strict):
         if not value:
             raise ValueError("label files may only describe videos with recorded consent")
         return value
+
+    @model_validator(mode="after")
+    def _downloads_name_their_source(self) -> Self:
+        if self.basis is ConsentBasis.COPYRIGHT_OWNER and not self.source_url:
+            raise ValueError("a downloaded video's consent must give its source_url")
+        return self
 
 
 class HoldLabel(_Strict):
