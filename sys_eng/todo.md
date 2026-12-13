@@ -37,6 +37,7 @@ See the [implementation plan](implementation_plan.md#stage-4--pose-and-movement-
 
 ## Backlog
 
-- Collect and label consented evaluation videos (indoor, home wall, outdoor); needed by stages 4–5 (R-12) _(deferred from v0.0)_
-- Collect a small set of labelled wall photos (gym, home wall, outdoor; no people in shot) under `EVAL_DATA_DIR`; first candidate: the straight-on home-wall photo from 30 Nov 2026
+- Collect and label consented evaluation videos (indoor, home wall, outdoor); needed by stages 4–5 (R-12) _(deferred from v0.0)_. Targets: 20–30 videos from ≥ 8 climbers for stage 4 (≥ 10 videos from ≥ 4 climbers to start); 40–60 in all, with 10–15 examples of each fault, for stage 5 ([evaluation README](../evaluation/README.md#how-many-we-need))
+- Collect 20–30 labelled wall photos (≈10 gym, ≈10 home, ≈5 outdoor; no people in shot) under `EVAL_DATA_DIR`; first candidate: the straight-on home-wall photo from 30 Nov 2026
+- Hold back about a third of photos and videos (whole walls and climbers) in the `test/` label folders when they're first labelled
 - [x] *(Jess Hawthorne)* Exploration: prototype standalone YouTube video download & Stage 3 quality-check workflow (`scripts/download_video.py`, `tests/unit/scripts/test_download_video.py`, `notebooks/video_quick_check.ipynb`, `notebooks/README.md`) using Homebrew `yt-dlp` and `ffmpeg` without modifying `pyproject.toml`/`uv.lock` or `app/`; verified on `https://www.youtube.com/shorts/da332Qv5HSM` — ready for review on whether to keep `download_video.py` in `scripts/`

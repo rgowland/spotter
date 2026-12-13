@@ -7,6 +7,7 @@ import pytest
 
 from app.config import get_settings
 from app.vision.holds import PhotoHoldDetector
+from evaluation import hold_detection
 from evaluation.hold_detection import evaluate_all, main, report
 from evaluation.schema import load_wall_label
 from tests.images import HOME_HOLDS, HOME_SECTION, RED_HOLDS, home_wall_photo, wall_photo
@@ -89,3 +90,25 @@ def test_every_hold_labels_with_sections_are_evaluated(tmp_path: Path) -> None:
     (labels / "home.json").write_text(json.dumps(label))
     [result] = evaluate_all(PhotoHoldDetector(), labels, data)
     assert (result.matched, result.false_positives) == (len(HOME_HOLDS), 0)
+
+
+def test_test_split_is_kept_apart_from_tuning_runs(
+    dirs: tuple[Path, Path], monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    labels, data = dirs
+    held_back = labels / "test"
+    held_back.mkdir()
+    (held_back / "held-back.json").write_text((labels / "synthetic.json").read_text())
+    monkeypatch.setattr(hold_detection, "SPLITS", {"dev": labels, "test": held_back})
+
+    assert main(["--data", str(data)]) == 0
+    dev = capsys.readouterr().out
+    assert "over 1 photos" in dev and "Held-back" not in dev  # the test folder isn't read
+
+    assert main(["--split", "test", "--data", str(data)]) == 0
+    test = capsys.readouterr().out
+    assert test.startswith("Held-back test set") and "over 1 photos" in test
+
+
+def test_the_test_split_lives_inside_the_wall_labels() -> None:
+    assert hold_detection.SPLITS["test"].parent == hold_detection.SPLITS["dev"]

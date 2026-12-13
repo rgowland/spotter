@@ -2,12 +2,15 @@
 
 For each label in evaluation/labels/walls/ (files starting with "_" are skipped), runs the
 detector on the photo under EVAL_DATA_DIR and reports holds found, missed and false
-positives. "Corrections" is missed + false positives: the taps a user would need to fix
-the detection in the hold editor. A label with colour "any" tests finding every hold; labels
-may give wall sections, which limit detection to them as in the app.
+positives. Labels in evaluation/labels/walls/test/ are the held-back test set: they're only
+read with --split test, to check a finished change, never while tuning.
+
+"Corrections" is missed + false positives: the taps a user would need to fix the detection in
+the hold editor. A label with colour "any" tests finding every hold; labels may give wall
+sections, which limit detection to them as in the app.
 
 Usage:
-    uv run python -m evaluation.hold_detection [--labels DIR] [--data DIR]
+    uv run python -m evaluation.hold_detection [--split dev|test] [--labels DIR] [--data DIR]
 """
 
 import argparse
@@ -26,6 +29,7 @@ from app.vision.sections import order_corners
 from evaluation.schema import WallPhotoLabel, load_wall_label
 
 LABELS_DIR = Path(__file__).parent / "labels" / "walls"
+SPLITS = {"dev": LABELS_DIR, "test": LABELS_DIR / "test"}
 MATCH_DISTANCE = 0.03  # fraction of the photo, after which a candidate isn't that hold
 
 
@@ -145,17 +149,26 @@ def main(argv: list[str] | None = None) -> int:
         Exit code: 0 on success, 1 if there is nothing to evaluate.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--labels", type=Path, default=LABELS_DIR)
+    parser.add_argument(
+        "--split",
+        choices=sorted(SPLITS),
+        default="dev",
+        help="dev (default) for tuning; test for the held-back photos",
+    )
+    parser.add_argument("--labels", type=Path, default=None, help="overrides --split")
     parser.add_argument("--data", type=Path, default=None, help="defaults to EVAL_DATA_DIR")
     args = parser.parse_args(argv)
     data_dir = args.data or get_settings().eval_data_dir
     if data_dir is None:
         print("Set EVAL_DATA_DIR in .env or pass --data.", file=sys.stderr)
         return 1
-    results = evaluate_all(PhotoHoldDetector(), args.labels, data_dir)
+    labels_dir = args.labels or SPLITS[args.split]
+    results = evaluate_all(PhotoHoldDetector(), labels_dir, data_dir)
     if not results:
-        print(f"No wall-photo labels in {args.labels}.", file=sys.stderr)
+        print(f"No wall-photo labels in {labels_dir}.", file=sys.stderr)
         return 1
+    if args.labels is None and args.split == "test":
+        print("Held-back test set: report these results, don't tune against them.\n")
     print(report(results))
     return 0
 
