@@ -22,3 +22,12 @@ sys_eng/research/ircra_test_videos/
 logs/
 data/
 *.db
+
+# Model weights: downloaded by scripts/download_models.py into data/weights/ (ADR 005), never
+# committed. These patterns also catch weights saved anywhere else by mistake.
+*.task
+*.tflite
+*.onnx
+*.pt
+*.pth
+*.safetensors

@@ -83,6 +83,10 @@ P0 items are required for the MVP, P1 items should ship if time allows. R2 items
 | REQ-VID-007 | Add videos of other climbers on the same problem as "problem beta"; compare the user's attempt with each beta, taking account of the different body proportions of each climber (e.g. flag beta that relies on more reach than the user has) | R2 |
 | REQ-VID-008 | Check each uploaded video's quality (climber in frame, lighting, camera movement) and warn the user with the reason when it's too poor to analyse reliably | P0 |
 | REQ-VID-009 | Map the problem's holds from the wall photo into the video frames, so contacts with holds can be detected | P0 |
+| REQ-BETA-001 | Pose an interactive model of the climber (a "ragdoll" scaled to their body proportions, with realistic joint limits) on a problem's wall photo: drag hands, feet and hips onto holds while the rest of the body follows. A pose can also be started from a moment in an analysed attempt | R2 |
+| REQ-BETA-002 | For each pose, show the estimated centre of gravity, how it lines up with the contacts and holds (e.g. over the supporting foot, or outside the base of support), how weight is likely shared between the contacts, and which muscle groups are engaged with their relative demand (same estimate as REQ-VID-005) | R2 |
+| REQ-BETA-003 | Build a sequence of poses as a beta for a problem, save and compare several betas per problem, and play a sequence back as an animation showing each move, the limb that moves, and the muscles needed; optionally add a beta's muscle demands to the training plan's focuses | R2 |
+| REQ-BETA-004 | Plan a new problem by placing the model on any of the wall's holds, with each move rated *likely / borderline / unlikely* by the move feasibility check | R3 |
 | REQ-PLAN-001 | Generate a 2 to 4 week plan from the faults found | P0 |
 | REQ-PLAN-002 | Include strength, stability and flexibility exercises with demos, sets, reps and easier or harder variations | P0 |
 | REQ-PLAN-003 | Filter exercises by the equipment the user has | P0 |
@@ -143,8 +147,8 @@ Each phase starts only when the gate before it is met. Dates are to be set once 
 1. **Prototype:** hold detection and pose analysis on a small set of test videos. Gate: tips judged accurate by experienced climbers.
 2. **Private beta:** full core flow with a small group of gym and home-wall climbers. Gate: tip usefulness and plan completion meet the targets set from the metrics above.
 3. **MVP launch:** iOS and Android release with onboarding, plans and session logging.
-4. **Release 2:** system boards and the wall reference grid; guided workouts; IRCRA tests and stats; body proportions from photos, muscle engagement estimates, problem beta and outdoor hold inference (REQ-BODY-002, REQ-VID-005, REQ-VID-007, REQ-VID-006, REQ-WALL-004, deferred from the MVP).
-5. **Release 3:** wall problem generation, hold repositioning, social and coach features.
+4. **Release 2:** system boards and the wall reference grid; guided workouts; IRCRA tests and stats; body proportions from photos, muscle engagement estimates, problem beta and outdoor hold inference (REQ-BODY-002, REQ-VID-005, REQ-VID-007, REQ-VID-006, REQ-WALL-004, deferred from the MVP); the beta planner with its posable body model (REQ-BETA-001 to REQ-BETA-003).
+5. **Release 3:** wall problem generation, planning new problems with the body model (REQ-BETA-004), hold repositioning, social and coach features.
 
 ## Open questions
 

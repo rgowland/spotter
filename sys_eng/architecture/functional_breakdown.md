@@ -29,6 +29,7 @@ flowchart LR
     S --> F7[F7 Track training]
     S --> F8[F8 Manage data and privacy]
     S --> F9[F9 Manage exercise content]
+    S --> F10[F10 Plan beta with a body model]
 
     F1 --> F1_1[F1.1 Create account]
     F1 --> F1_2[F1.2 Record wall type]
@@ -106,6 +107,13 @@ flowchart LR
 
     F9 --> F9_1[F9.1 Maintain exercise library]
     F9 --> F9_2[F9.2 Serve exercise demos]
+
+    F10 --> F10_1[F10.1 Pose the body model]
+    F10 --> F10_2[F10.2 Start from an attempt pose]
+    F10 --> F10_3[F10.3 Compute centre of gravity and balance]
+    F10 --> F10_4[F10.4 Show muscle demand per pose]
+    F10 --> F10_5[F10.5 Build and play a move sequence]
+    F10 --> F10_6[F10.6 Plan a new problem]
 ```
 
 ### 1.2 Functional flow
@@ -308,6 +316,19 @@ Security is added in phases ([ADR 002](../decisions/002-accounts-and-phased-secu
 | F9.1 | Maintain exercise library | Authored exercise records | Exercises tagged by target, category, equipment, contraindications, difficulty |
 | F9.2 | Serve exercise demos | Exercise ID | Demo video and instructions |
 
+#### F10 Plan beta with a body model *(R2; F10.6 R3)*
+
+| ID | Function | Inputs | Outputs |
+|---|---|---|---|
+| F10.1 | Pose the body model | The climber's proportions (F1.10), joint limits, a wall section with its scale and angle (F2.11–F2.14), the hold map, the limb or hip the user drags | A pose: joint angles and positions in the section plane, with each hand and foot attached to a hold or free; IK keeps attached limbs on their holds and joints within range |
+| F10.2 | Start from an attempt pose | An analysed attempt (F4.1, F4.2), a chosen time | The climber's pose and contacts at that moment, fitted to the body model, as a starting pose |
+| F10.3 | Compute centre of gravity and balance | Pose, segment masses (de Leva 1996), wall angle | Centre of gravity, its projection along gravity, the base of support formed by the contacts, which contact or hold it lines up with, and an estimated weight share per contact |
+| F10.4 | Show muscle demand per pose | Pose, contacts, weight shares (F10.3) | Muscle groups engaged with relative demand, from the same inverse-statics estimator as F4.7 |
+| F10.5 | Build and play a move sequence | Ordered poses for a problem | A saved beta (several per problem), animated between poses, with the moving limb and the muscle demand per move; optional muscle focuses for F6.1 |
+| F10.6 | Plan a new problem *(R3)* | Poses on any of the wall's holds | A sketched problem (holds, start, top) with each move rated *likely / borderline / unlikely* by the move feasibility check (2.2) |
+
+**F10 approach:** the beta planner is an interactive front end on the shared body model (F4), not a separate model: the skeleton, proportions, joint limits, centre-of-gravity and muscle estimates are the same ones used to analyse videos, so a pose taken from an attempt and a pose built by hand are judged the same way. It works in the plane of a wall section (stage 3), so positions and distances are true and in metres when the section has a size. The photo has no depth, so how far the hips and knees sit off the wall is a control on the model (default: a typical distance for the wall angle), not something measured. Like F4.7, everything is a static estimate: dynamic moves, hold shape and friction aren't modelled, and results are shown as estimates, never as forces or medical advice (register I-20).
+
 ### 1.4 Fault catalogue (F4.4 → F4.5 → F5.3 → F6.1)
 
 The five MVP faults, with a *candidate* detection signal for each. The signals are hypotheses to test in the prototype phase, not settled designs. Research links point to [the research report](../research/research_report.md).
@@ -356,6 +377,7 @@ Moved out of the MVP ([register I-16](../risks_and_issues.md#issues)). Their fun
 | **FT-13 Muscle engagement estimate** | See which muscle groups each position on the problem demands; the plan strengthens them | REQ-VID-005 | F4.7, F6.1 | 3 Video tips *(could add a body map)* | Release 2 |
 | **FT-15 Wall reference grid** | Generate a grid of every hold position on the wall (filled or empty) with IDs like `D7`, fix it by hand, and refer to holds by ID | REQ-WALL-004 | F2.6–F2.8 | 2 Pick the problem *(grid overlay option)* | Release 2 |
 | **FT-17 Body profile** | Take a calibration photo so the app knows your proportions and reach; check and correct them | REQ-BODY-002 | F1.10, F1.11 | *(not in mockup)* | Release 2 |
+| **FT-21 Beta planner** | Pose a ragdoll of yourself on the problem's holds to try out different beta: see where your centre of gravity sits over your holds, which muscles each position works, and play a sequence of moves back as an animation. Later (release 3), sketch a new problem and see which moves are likely to go | REQ-BETA-001 – REQ-BETA-004 | F10.1–F10.6, F6.1 | *(not in mockup)* | Release 2 (planning new problems: release 3) |
 | **FT-19 Problem beta** | Add a video of a friend (or anyone who agreed) climbing the same problem; see where your attempt differs, side by side, with moves flagged when their beta needs more reach than you have | REQ-VID-007 | F3.6, F4.8, F5.6, F5.7 | 3 Video tips *(beta tab)* | Release 2 |
 
 ### 2.2 Later-release features (from the PRD, not broken down further)
@@ -423,6 +445,10 @@ flowchart LR
 | REQ-VID-005 | R2 | F4.7, F6.1 | FT-13 |
 | REQ-VID-006 | R2 | F2.10, F3.5 | FT-16 |
 | REQ-VID-007 | R2 | F3.6, F4.8, F5.6, F5.7 | FT-19 |
+| REQ-BETA-001 | R2 | F10.1, F10.2 | FT-21 |
+| REQ-BETA-002 | R2 | F10.3, F10.4 | FT-21 |
+| REQ-BETA-003 | R2 | F10.5, F6.1 | FT-21 |
+| REQ-BETA-004 | R3 | F10.6 | FT-21 |
 | *Privacy NFR (location)* | — | F8.8 | FT-16 |
 | REQ-PLAN-001 | P0 | F6.1, F6.4 | FT-7 |
 | REQ-PLAN-002 | P0 | F6.2, F6.4, F9.1, F9.2 | FT-7 |
