@@ -73,7 +73,8 @@ spotter/
 │   └── templates/, static/   Web interface (Jinja2, HTMX, small JS modules)
 ├── tests/                    Mirrors app/: unit/ integration/ contracts/ smoke/ e2e/ fixtures/
 ├── evaluation/               Ground-truth labels and the evaluation script (videos live outside git)
-├── scripts/                  Admin and maintenance (manage.py, log_check.sh, download_models.py)
+├── scripts/                  Admin and maintenance (manage.py, log_check.sh, download_models.py,
+│                             download_video.py, strip_metadata.py for evaluation files)
 ├── notebooks/                Exploration only; code moves into app/ when kept
 ├── docs/
 │   └── user_manual.md        User manual, updated every stage

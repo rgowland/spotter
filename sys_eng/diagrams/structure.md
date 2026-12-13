@@ -141,6 +141,8 @@ spotter/
 ├── scripts/
 │   ├── log_check.sh                 Scan logs/ for errors since last session
 │   ├── download_models.py           Fetch pose model weights into data/weights/
+│   ├── download_video.py            Download a clip, with the copyright owner's permission recorded
+│   ├── strip_metadata.py            Remove location and device data from evaluation files
 │   └── manage.py                    Admin tasks: create user, reset password
 │
 ├── notebooks/                       Exploration only; code moves into app/ when it's kept

@@ -4,6 +4,15 @@ Spotter watches a video of a bouldering attempt and gives the climber movement t
 
 This guide explains what's most useful, how to take it, and how to send it. It takes about ten minutes to read.
 
+## How many we're looking for
+
+Across all contributors, we're aiming for about:
+
+- **20–30 wall photos** (about 10 gym walls, 10 home walls and 5 outdoor boulders);
+- **40–60 attempt videos** from **at least 10 different climbers**, on slabs, vertical walls and overhangs.
+
+Variety helps more than volume: five attempts each from four climbers is more useful than twenty attempts from one. Even a single wall photo, or one session of a few attempts, is a real help.
+
 ## Before you start: consent and privacy
 
 - **Everyone who appears in a video must agree first** and sign the [consent form](../evaluation/consent_template.md). That includes you if you're the climber. Only film adults who can sign for themselves.
