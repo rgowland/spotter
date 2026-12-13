@@ -30,8 +30,10 @@ Explores downloading public climbing videos from YouTube (using `yt-dlp` + `ffmp
 1. **In VS Code / Jupyter:** Open [`video_quick_check.ipynb`](video_quick_check.ipynb), select the `.venv` (`Python 3.12`) kernel, set `YOUTUBE_URL` (or `VIDEO_PATH`), and run all cells. Downloaded files are saved to gitignored `data/downloads/`.
 2. **From the terminal:**
    ```bash
-   uv run python -m scripts.download_video https://www.youtube.com/shorts/da332Qv5HSM
+   uv run python -m scripts.download_video --confirm-permission https://www.youtube.com/shorts/da332Qv5HSM
    ```
+
+**Permission:** only download videos whose copyright owner (usually the uploader) has agreed to this use. The script won't download without `--confirm-permission` (or `PERMISSION_CONFIRMED = True` in the notebook), and records the confirmation beside the video in `<id>.permission.json`. See the [evaluation rules](../evaluation/README.md#rules).
 
 ### Initial notes (12 Dec 2026)
 
