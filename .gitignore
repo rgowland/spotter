@@ -31,3 +31,27 @@ data/
 *.pt
 *.pth
 *.safetensors
+
+# Photos, videos and archives: evaluation and contributor files show real walls and people and
+# can carry GPS data, so they live outside the repo under EVAL_DATA_DIR (evaluation/README.md),
+# never here. Tests make their own synthetic media. To commit a real image on purpose (e.g. a
+# docs screenshot with no people or location), use `git add -f`. Patterns ignore case, because
+# phones save names like IMG_0001.MOV.
+*.[jJ][pP][gG]
+*.[jJ][pP][eE][gG]
+*.[pP][nN][gG]
+*.[hH][eE][iI][cC]
+*.[hH][eE][iI][fF]
+*.[wW][eE][bB][pP]
+*.[gG][iI][fF]
+*.[mM][pP]4
+*.[mM][oO][vV]
+*.[mM]4[vV]
+*.[aA][vV][iI]
+*.[wW][eE][bB][mM]
+*.[mM][kK][vV]
+*.[zZ][iI][pP]
+*.7[zZ]
+*.[tT][aA][rR]
+*.[tT][aA][rR].[gG][zZ]
+*.[tT][gG][zZ]
