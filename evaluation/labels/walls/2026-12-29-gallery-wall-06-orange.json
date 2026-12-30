@@ -1,0 +1,87 @@
+{
+  "photo_file": "sessions/2026-12-29-gallery/wall-06.jpg",
+  "wall_type": "gym",
+  "colour": "orange",
+  "sections": [],
+  "holds": [
+    {
+      "id": "h1",
+      "x": 0.4426,
+      "y": 0.2136,
+      "role": "intermediate"
+    },
+    {
+      "id": "h2",
+      "x": 0.3383,
+      "y": 0.3234,
+      "role": "intermediate"
+    },
+    {
+      "id": "h3",
+      "x": 0.4258,
+      "y": 0.3941,
+      "role": "intermediate"
+    },
+    {
+      "id": "h4",
+      "x": 0.4258,
+      "y": 0.3941,
+      "role": "intermediate"
+    },
+    {
+      "id": "h5",
+      "x": 0.3231,
+      "y": 0.4471,
+      "role": "intermediate"
+    },
+    {
+      "id": "h6",
+      "x": 0.3686,
+      "y": 0.4496,
+      "role": "intermediate"
+    },
+    {
+      "id": "h7",
+      "x": 0.4645,
+      "y": 0.5178,
+      "role": "intermediate"
+    },
+    {
+      "id": "h8",
+      "x": 0.4224,
+      "y": 0.5939,
+      "role": "intermediate"
+    },
+    {
+      "id": "h9",
+      "x": 0.4611,
+      "y": 0.6116,
+      "role": "intermediate"
+    },
+    {
+      "id": "h10",
+      "x": 0.4611,
+      "y": 0.6116,
+      "role": "intermediate"
+    },
+    {
+      "id": "h11",
+      "x": 0.5234,
+      "y": 0.6229,
+      "role": "intermediate"
+    },
+    {
+      "id": "h12",
+      "x": 0.5116,
+      "y": 0.652,
+      "role": "intermediate"
+    },
+    {
+      "id": "h13",
+      "x": 0.4275,
+      "y": 0.676,
+      "role": "intermediate"
+    }
+  ],
+  "notes": "Exported from app problem 3 (\"Orange\") on 2026-12-30: 13 of 13 holds tagged by hand, 0 kept from detection."
+}

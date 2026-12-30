@@ -143,6 +143,7 @@ spotter/
 │   ├── download_models.py           Fetch pose model weights into data/weights/
 │   ├── download_video.py            Download a clip, with the copyright owner's permission recorded
 │   ├── strip_metadata.py            Remove location and device data from evaluation files
+│   ├── export_wall_labels.py        Export a problem tagged in the app as a wall-photo label
 │   └── manage.py                    Admin tasks: create user, reset password
 │
 ├── notebooks/                       Exploration only; code moves into app/ when it's kept
