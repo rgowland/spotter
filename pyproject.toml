@@ -22,6 +22,10 @@ dependencies = [
 ]
 
 [dependency-groups]
+depth = [
+    "torch>=2.16.0",
+    "transformers>=5.27.1",
+]
 dev = [
     "httpx2>=2.16.2",
     "jupyter>=1.1.1",
