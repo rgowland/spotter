@@ -1,0 +1,15 @@
+# Colour-name rules for depth blobs, in OpenCV's 8-bit Lab (ADR 011).
+# L is 0-255; chroma and hue (degrees, 0-360) come from a and b after removing their 128 offset.
+# A blob is that colour if its median colour passes every limit given. Hue ranges may wrap
+# past 360 (e.g. [330, 40]).
+# Chosen in the depth spike on four development photos: white, yellow, orange and pink were
+# checked against labels; the other colours are first guesses. Tune with evaluation/hold_detection.py.
+white:  {chroma: [0, 10], lightness: [150, 255]}
+black:  {chroma: [0, 15], lightness: [0, 60]}
+yellow: {chroma: [25, 200], hue: [70, 105]}
+orange: {chroma: [15, 200], hue: [30, 70]}
+red:    {chroma: [20, 200], hue: [350, 45]}
+pink:   {chroma: [15, 200], hue: [330, 40]}
+green:  {chroma: [15, 200], hue: [105, 200]}
+blue:   {chroma: [15, 200], hue: [200, 300]}
+purple: {chroma: [15, 200], hue: [300, 330]}

@@ -128,6 +128,8 @@ Contacts and moves in videos can't be tagged in the app yet (a labelling screen 
 
 Wall-photo labels live in `evaluation/labels/walls/`, one JSON file per photo and hold colour ([`_example.json`](labels/walls/_example.json), schema `WallPhotoLabel`). Each lists the centre of **every** hold of that colour visible in the photo, in 0–1 photo coordinates.
 
+The evaluation uses the depth model as the app does when it has been downloaded (`scripts/download_models`, [ADR 011](../sys_eng/decisions/011-monocular-depth-for-holds-and-wall-distance.md)); add `--no-depth` to compare with colour only. Depth settings are in `app/vision/depth_finding.yaml` and its colour rules in `app/vision/hold_colours_lab.yaml`.
+
 For home walls (stage 3), set `"colour": "any"` to test finding every hold, and list every hold. A label can also give `sections`: four corners each, in any order, as marked in the app. Detection is then limited to them, as in the app ([`_example_home.json`](labels/walls/_example_home.json), [ADR 009](../sys_eng/decisions/009-wall-sections-perspective-and-finding-all-holds.md)). The photo itself is in the evaluation data folder, in `walls/` or a session folder ([where everything goes](#where-everything-goes)), and shouldn't show people.
 
 ```bash

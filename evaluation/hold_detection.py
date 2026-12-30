@@ -9,8 +9,12 @@ read with --split test, to check a finished change, never while tuning.
 the hold editor. A label with colour "any" tests finding every hold; labels may give wall
 sections, which limit detection to them as in the app.
 
+Depth (ADR 011) is used when the model has been downloaded (scripts/download_models.py), as in
+the app; --no-depth compares with colour only.
+
 Usage:
     uv run python -m evaluation.hold_detection [--split dev|test] [--labels DIR] [--data DIR]
+        [--no-depth]
 """
 
 import argparse
@@ -23,6 +27,7 @@ from PIL import Image
 
 from app.config import get_settings
 from app.interfaces import HoldDetector
+from app.main import default_depth_estimator
 from app.schemas.wall import HoldColour
 from app.vision.holds import PhotoHoldDetector
 from app.vision.sections import order_corners
@@ -158,18 +163,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--labels", type=Path, default=None, help="overrides --split")
     parser.add_argument("--data", type=Path, default=None, help="defaults to EVAL_DATA_DIR")
+    parser.add_argument("--no-depth", action="store_true", help="colour detection only")
     args = parser.parse_args(argv)
-    data_dir = args.data or get_settings().eval_data_dir
+    settings = get_settings()
+    data_dir = args.data or settings.eval_data_dir
     if data_dir is None:
         print("Set EVAL_DATA_DIR in .env or pass --data.", file=sys.stderr)
         return 1
     labels_dir = args.labels or SPLITS[args.split]
-    results = evaluate_all(PhotoHoldDetector(), labels_dir, data_dir)
+    depth = None if args.no_depth else default_depth_estimator(settings)
+    results = evaluate_all(PhotoHoldDetector(depth=depth), labels_dir, data_dir)
     if not results:
         print(f"No wall-photo labels in {labels_dir}.", file=sys.stderr)
         return 1
     if args.labels is None and args.split == "test":
         print("Held-back test set: report these results, don't tune against them.\n")
+    print(f"Depth: {'on' if depth else 'off'}.\n")
     print(report(results))
     return 0
 

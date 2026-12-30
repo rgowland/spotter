@@ -3,7 +3,10 @@
 Implements the HoldDetector protocol:
 - with a colour: HSV thresholds from hold_colours.yaml, clean-up, contours;
 - without one: every hold, found by how much it differs from the wall around it, using the
-  settings in hold_finding.yaml.
+  settings in hold_finding.yaml;
+- with a depth estimator as well (ADR 011): raised, hold-shaped blobs of depth relief are added
+  where nothing was found nearby; with a colour, only blobs whose median colour passes that
+  colour's Lab rule (hold_colours_lab.yaml).
 
 With wall sections, only holds inside them count; every-hold finding works on each section
 straightened.
@@ -20,12 +23,15 @@ from numpy.typing import NDArray
 from pydantic import BaseModel, Field, TypeAdapter
 
 from app.exceptions import InvalidPhoto
+from app.interfaces import DepthEstimator
 from app.schemas.wall import CandidateHold, HoldColour
 from app.vision import sections as geometry
+from app.vision.depth import DepthSettings, load_depth_settings, raised_blobs, relief
 from app.vision.sections import Corner
 
 COLOUR_TABLE_PATH = Path(__file__).with_name("hold_colours.yaml")
 FINDING_PATH = Path(__file__).with_name("hold_finding.yaml")
+LAB_RULES_PATH = Path(__file__).with_name("hold_colours_lab.yaml")
 Channel = Annotated[int, Field(ge=0, le=255)]
 
 
@@ -51,6 +57,51 @@ def load_colour_table(path: Path = COLOUR_TABLE_PATH) -> ColourTable:
     """
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     return TypeAdapter(ColourTable).validate_python(raw)
+
+
+class LabRule(BaseModel):
+    """Limits on a blob's median colour in 8-bit Lab for it to count as a hold colour."""
+
+    lightness: tuple[Channel, Channel] = (0, 255)
+    chroma: tuple[float, float] = (0.0, 255.0)
+    hue: tuple[float, float] | None = None  # degrees; may wrap past 360, e.g. (330, 40)
+
+    def matches(self, lab: tuple[float, float, float]) -> bool:
+        """Whether an 8-bit Lab colour passes every limit.
+
+        Args:
+            lab: L, a and b as OpenCV stores them (a and b offset by 128).
+
+        Returns:
+            True if it passes.
+        """
+        lightness, a, b = lab[0], lab[1] - 128, lab[2] - 128
+        chroma = float(np.hypot(a, b))
+        if not (self.lightness[0] <= lightness <= self.lightness[1]):
+            return False
+        if not (self.chroma[0] <= chroma <= self.chroma[1]):
+            return False
+        if self.hue is None:
+            return True
+        hue = float(np.degrees(np.arctan2(b, a))) % 360
+        low, high = self.hue
+        return low <= hue <= high if low <= high else hue >= low or hue <= high
+
+
+LabRules = dict[HoldColour, LabRule]
+
+
+def load_lab_rules(path: Path = LAB_RULES_PATH) -> LabRules:
+    """Load and validate the Lab colour rules for depth blobs.
+
+    Args:
+        path: The YAML file.
+
+    Returns:
+        A rule for each hold colour.
+    """
+    raw = yaml.safe_load(path.read_text(encoding="utf-8"))
+    return TypeAdapter(LabRules).validate_python(raw)
 
 
 class FindingSettings(BaseModel):
@@ -90,6 +141,9 @@ class PhotoHoldDetector:
         finding: FindingSettings | None = None,
         min_area_fraction: float = 0.0002,
         max_area_fraction: float = 0.05,
+        depth: DepthEstimator | None = None,
+        depth_settings: DepthSettings | None = None,
+        lab_rules: LabRules | None = None,
     ) -> None:
         """Create the detector.
 
@@ -98,11 +152,17 @@ class PhotoHoldDetector:
             finding: Every-hold settings; loaded from hold_finding.yaml if omitted.
             min_area_fraction: Smallest colour blob kept, as a fraction of the photo area.
             max_area_fraction: Largest colour blob kept (bigger ones are walls or volumes).
+            depth: Depth estimator; without one, detection uses colour only (ADR 011).
+            depth_settings: Relief and blob settings; loaded from depth_finding.yaml if omitted.
+            lab_rules: Colour rules for depth blobs; loaded from hold_colours_lab.yaml if omitted.
         """
         self._table = table if table is not None else load_colour_table()
         self._finding = finding if finding is not None else load_finding_settings()
         self._min_area = min_area_fraction
         self._max_area = max_area_fraction
+        self._depth = depth
+        self._depth_settings = depth_settings or (load_depth_settings() if depth else None)
+        self._lab_rules = lab_rules if lab_rules is not None else load_lab_rules()
 
     def detect(
         self,
@@ -155,7 +215,46 @@ class PhotoHoldDetector:
                     for hold in holds
                     if any(geometry.contains(s, hold.x, hold.y, margin) for s in sections)
                 ]
+        if self._depth is not None:
+            holds = self._merge(holds, self._depth_holds(image, colour, sections))
         return sorted(holds, key=lambda hold: hold.y)
+
+    def _depth_holds(
+        self,
+        image: NDArray[Any],
+        colour: HoldColour | None,
+        sections: Sequence[Sequence[Corner]],
+    ) -> list[CandidateHold]:
+        """Raised, hold-shaped blobs of depth relief; with a colour, only blobs of that colour."""
+        assert self._depth is not None and self._depth_settings is not None
+        height, width = image.shape[:2]
+        score = relief(self._depth.estimate(image), self._depth_settings)
+        inside = _section_mask(sections, width, height) if sections else None
+        blobs = raised_blobs(score, self._depth_settings, inside)
+        if colour is not None:
+            rule = self._lab_rules.get(colour)
+            if rule is None:
+                return []
+            lab = cv2.cvtColor(cv2.GaussianBlur(image, (5, 5), 0), cv2.COLOR_BGR2LAB)
+            blobs = [blob for blob in blobs if rule.matches(_median_lab(blob.pixels_of(lab)))]
+        margin = self._finding.edge_margin
+        return [
+            CandidateHold(
+                x=blob.x, y=blob.y, outline=blob.outline, confidence=round(min(1.0, blob.fill), 3)
+            )
+            for blob in blobs
+            if not sections or any(geometry.contains(s, blob.x, blob.y, margin) for s in sections)
+        ]
+
+    def _merge(self, found: list[CandidateHold], extra: list[CandidateHold]) -> list[CandidateHold]:
+        """Add depth candidates that aren't near a hold already found."""
+        assert self._depth_settings is not None
+        distance = self._depth_settings.merge_distance
+        merged = list(found)
+        for hold in extra:
+            if all(np.hypot(hold.x - other.x, hold.y - other.y) > distance for other in merged):
+                merged.append(hold)
+        return merged
 
     def _colour(self, image: NDArray[Any], colour: HoldColour) -> list[CandidateHold]:
         height, width = image.shape[:2]
@@ -201,6 +300,22 @@ class PhotoHoldDetector:
         kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
         mask = cv2.morphologyEx(mask, cv2.MORPH_OPEN, kernel)
         return cv2.morphologyEx(mask, cv2.MORPH_CLOSE, kernel)
+
+
+def _median_lab(pixels: NDArray[Any]) -> tuple[float, float, float]:
+    lightness, a, b = (float(v) for v in np.median(pixels, axis=0))
+    return lightness, a, b
+
+
+def _section_mask(
+    sections: Sequence[Sequence[Corner]], width: int, height: int
+) -> NDArray[np.bool_]:
+    mask = np.zeros((height, width), dtype=np.uint8)
+    for corners in sections:
+        polygon = np.array([[x * width, y * height] for x, y in corners], dtype=np.int32)
+        cv2.fillPoly(mask, [polygon], 1)
+    result: NDArray[np.bool_] = mask.astype(bool)
+    return result
 
 
 def _candidate(

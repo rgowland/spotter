@@ -103,7 +103,7 @@ On a wall's page, give a new problem a name and choose a **Hold colour**:
 
 Select **Create problem** to open the hold editor.
 
-- **Detect holds** (colour problems) finds the holds of that colour; **Find all holds** (any colour) finds every hold on the wall, whatever its colour. Found holds are outlined in orange. Detection isn't perfect, so check the result and fix it. Marking wall sections first gives much better results on home walls.
+- **Detect holds** (colour problems) finds the holds of that colour; **Find all holds** (any colour) finds every hold on the wall, whatever its colour. Found holds are outlined in orange. Detection isn't perfect, so check the result and fix it. Marking wall sections first gives much better results on home walls. If the depth model has been downloaded (see the README), detection also looks for holds that stand out from the wall, which finds holds whose colour is close to the wall's, such as white holds on a white wall.
 - With **Add or remove holds** selected:
   - tap an outlined hold to take it out of the problem;
   - tap an empty spot to tag a new hold there;

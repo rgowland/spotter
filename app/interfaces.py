@@ -8,7 +8,10 @@ from collections.abc import Iterator, Sequence
 from contextlib import AbstractContextManager
 from datetime import datetime
 from pathlib import Path
-from typing import BinaryIO, Protocol
+from typing import Any, BinaryIO, Protocol
+
+import numpy as np
+from numpy.typing import NDArray
 
 from app.models import (
     Attempt,
@@ -202,6 +205,17 @@ class WallRepository(Protocol):
 
     def set_role(self, owner_id: int, problem_id: int, hold_id: int, role: HoldRole | None) -> None:
         """Put a hold in the problem with a role, or take it out (None)."""
+        ...
+
+
+class DepthEstimator(Protocol):
+    """Estimates relative depth from one image (ADR 011)."""
+
+    def estimate(self, image: NDArray[Any]) -> NDArray[np.float32]:
+        """Return relative inverse depth (larger is nearer) at the BGR image's size.
+
+        Units are arbitrary and change from image to image; compare depths within one image.
+        """
         ...
 
 

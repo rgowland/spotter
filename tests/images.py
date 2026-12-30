@@ -174,3 +174,34 @@ def warp_point(
     matrix = cv2.getPerspectiveTransform(src, np.array(corners, dtype=np.float32))
     x, y = cv2.perspectiveTransform(np.array([[point]], dtype=np.float32), matrix)[0][0]
     return float(x), float(y)
+
+
+# --- a pale wall with white holds: colour thresholds can't separate them (ADR 011) -------------
+
+PALE_WALL = (214, 214, 210)
+WHITE = (238, 238, 236)
+PALE_WHITE_HOLDS = [(0.25, 0.75), (0.40, 0.55), (0.55, 0.40), (0.70, 0.25), (0.30, 0.30)]
+PALE_BLUE_HOLDS = [(0.75, 0.70)]
+
+
+def pale_wall_image(width: int = WIDTH, height: int = HEIGHT) -> Image.Image:
+    """An off-white wall with white holds that barely contrast with it, and one blue hold."""
+    rng = random.Random(11)
+    image = Image.new("RGB", (width, height), PALE_WALL)
+    draw = ImageDraw.Draw(image)
+    for _ in range(3000):
+        x, y = rng.randrange(width), rng.randrange(height)
+        shade = rng.randrange(196, 226)
+        draw.point((x, y), fill=(shade, shade, shade - 3))
+    for colour, holds in ((WHITE, PALE_WHITE_HOLDS), (BLUE, PALE_BLUE_HOLDS)):
+        for fx, fy in holds:
+            cx, cy, r = fx * width, fy * height, HOLD_RADIUS
+            draw.ellipse((cx - r * 1.3, cy - r, cx + r * 1.3, cy + r), fill=colour)
+    return image
+
+
+def pale_wall_photo() -> bytes:
+    """The pale wall as a JPEG."""
+    buffer = io.BytesIO()
+    pale_wall_image().save(buffer, "JPEG", quality=92)
+    return buffer.getvalue()

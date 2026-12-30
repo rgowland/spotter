@@ -54,9 +54,12 @@ spotter/
 │   │   ├── video.py                 ffprobe/ffmpeg: probe, transcode, sample frames  F3.2
 │   │   ├── quality.py               Background frame and quality checks (ADR 010)   F3.3
 │   │   ├── photos.py                Check, turn upright, shrink and strip all metadata from uploaded photos  F8.8
-│   │   ├── holds.py                 Colour-based hold detection                    F2.2
+│   │   ├── holds.py                 Colour-based hold detection, plus depth blobs      F2.2
 │   │   ├── hold_colours.yaml        HSV thresholds per hold colour (ADR 006)
 │   │   ├── hold_finding.yaml        Settings for finding every hold, whatever its colour (ADR 009)
+│   │   ├── depth.py                 Depth model (ONNX), relief and raised blobs (ADR 011)  F2.2, F2.15, F4
+│   │   ├── depth_finding.yaml       Relief and blob settings (ADR 011)
+│   │   ├── hold_colours_lab.yaml    Colour-name rules for depth blobs, in Lab (ADR 011)
 │   │   ├── sections.py              Wall sections: corner order, perspective correction, inside tests (ADR 009)  F2.14
 │   │   ├── wall_grid.py             Bolt-hole detection, per-panel lattice fitting, grid IDs  F2.6–F2.8 (R2)
 │   │   ├── segmentation_sam.py      SAM implementation of Segmenter: tap → hold outline     F2.3, F2.9 (optional)
@@ -140,7 +143,7 @@ spotter/
 │
 ├── scripts/
 │   ├── log_check.sh                 Scan logs/ for errors since last session
-│   ├── download_models.py           Fetch pose model weights into data/weights/
+│   ├── download_models.py           Fetch pinned model files (depth now; pose in stage 4) into data/weights/
 │   ├── download_video.py            Download a clip, with the copyright owner's permission recorded
 │   ├── strip_metadata.py            Remove location and device data from evaluation files
 │   ├── export_wall_labels.py        Export a problem tagged in the app as a wall-photo label
@@ -197,7 +200,8 @@ Defined in `app/interfaces.py`, each with a contract test in `tests/contracts/`.
 | `PoseEstimator` | `vision/pose_mediapipe.py` | Swap MediaPipe for RTMPose without touching analysis ([tech stack](../architecture/tech_stack.md)) |
 | `MediaStore` | `storage/media_fs.py` (plain files) | Security seam: a later `EncryptedMediaStore` adds encryption at rest with no changes to callers ([ADR 002](../decisions/002-accounts-and-phased-security.md)) |
 | `AccountRepository` (stage 1; one repository per aggregate, owner-scoped) | `storage/repository.py` | One place for access control (F8.4) and, later, audit logging |
-| `HoldDetector` | `vision/holds.py` | Colour segmentation now; a trained detector later if needed |
+| `HoldDetector` | `vision/holds.py` | Colour segmentation plus depth blobs; a trained detector later if needed |
+| `DepthEstimator` | `vision/depth.py` (ONNX Runtime; a fake in tests) | Optional: without the model file, detection uses colour only ([ADR 011](../decisions/011-monocular-depth-for-holds-and-wall-distance.md)) |
 | `LanguageModel` | `llm/ollama_model.py`, `llm/anthropic_model.py`, `llm/openai_model.py` (+ a fake in tests) | Provider-neutral; structured outputs; deterministic fallback when absent ([ADR 003](../decisions/003-llm-and-learned-model-use.md)) |
 | `Segmenter` *(optional)* | `vision/segmentation_sam.py` | Keeps the heavy SAM/PyTorch dependency optional and swappable |
 | `GridFitter` *(R2)* | `vision/wall_grid.py` | Lattice fitting now; other methods (or imported system-board layouts) can plug in later |

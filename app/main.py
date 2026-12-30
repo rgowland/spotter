@@ -21,6 +21,7 @@ from app.exceptions import (
     SectionNotFound,
     WallNotFound,
 )
+from app.interfaces import DepthEstimator
 from app.logging_config import configure_logging
 from app.routes import account, attempts, auth, health, pages, walls
 from app.services.accounts import AccountService
@@ -30,6 +31,7 @@ from app.storage.attempt_repository import SqlAttemptRepository
 from app.storage.media_fs import FileSystemMediaStore
 from app.storage.repository import SqlAccountRepository
 from app.storage.wall_repository import SqlWallRepository
+from app.vision.depth import MODEL_FILE, OnnxDepthEstimator
 from app.vision.holds import PhotoHoldDetector
 
 logger = logging.getLogger(__name__)
@@ -62,12 +64,35 @@ def build_account_service(settings: Settings, engine: Engine) -> AccountService:
     )
 
 
-def build_wall_service(settings: Settings, engine: Engine) -> WallService:
+def default_depth_estimator(settings: Settings) -> DepthEstimator | None:
+    """The depth model, if its file has been downloaded (ADR 011).
+
+    Args:
+        settings: Application settings.
+
+    Returns:
+        The estimator, or None (hold detection then uses colour only).
+    """
+    path = settings.weights_dir / MODEL_FILE
+    if not path.is_file():
+        logger.info(
+            "No depth model at %s: hold detection uses colour only. "
+            "Fetch it with: uv run python -m scripts.download_models",
+            path,
+        )
+        return None
+    return OnnxDepthEstimator(path)
+
+
+def build_wall_service(
+    settings: Settings, engine: Engine, depth: DepthEstimator | None = None
+) -> WallService:
     """Assemble the wall service with its storage and hold detector.
 
     Args:
         settings: Application settings.
         engine: The database engine.
+        depth: Depth estimator for hold detection, if any.
 
     Returns:
         The wall service.
@@ -75,7 +100,7 @@ def build_wall_service(settings: Settings, engine: Engine) -> WallService:
     return WallService(
         repository=SqlWallRepository(engine),
         media_store=FileSystemMediaStore(settings.media_dir),
-        detector=PhotoHoldDetector(),
+        detector=PhotoHoldDetector(depth=depth),
         photo_max_px=settings.photo_max_px,
         upload_max_bytes=settings.upload_max_mb * BYTES_PER_MB,
         attempts=SqlAttemptRepository(engine),
@@ -107,11 +132,14 @@ def build_attempt_service(settings: Settings, engine: Engine) -> AttemptService:
     )
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, depth_estimator: DepthEstimator | None = None
+) -> FastAPI:
     """Build the application.
 
     Args:
         settings: Settings to use; loaded from the environment if omitted.
+        depth_estimator: Depth estimator for hold detection; the downloaded model if omitted.
 
     Returns:
         The configured FastAPI application.
@@ -129,7 +157,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates.env.filters["label"] = _label
     app.state.templates = templates
     app.state.account_service = build_account_service(settings, engine)
-    app.state.wall_service = build_wall_service(settings, engine)
+    depth = depth_estimator or default_depth_estimator(settings)
+    app.state.wall_service = build_wall_service(settings, engine, depth)
     app.state.attempt_service = build_attempt_service(settings, engine)
 
     app.mount("/static", StaticFiles(directory=_APP_DIR / "static"), name="static")

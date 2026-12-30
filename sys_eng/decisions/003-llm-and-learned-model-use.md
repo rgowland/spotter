@@ -23,6 +23,7 @@ The prototype may use a local LLM (via Ollama) or a hosted API (Anthropic or Ope
 |---|---|---|---|---|
 | Tip wording | F5.3 | LLM | Structured fault (type, move, timestamp, metrics), climber level; no identity | Local or API |
 | Hold outlining from a tap | F2.3, F2.9 | Segment Anything (SAM) | Wall/rock photo | Local only |
+| Depth estimation ([ADR 011](011-monocular-depth-for-holds-and-wall-distance.md)) | F2.2, F2.15, F4 | Monocular depth model (Depth Anything V2 Small) | Wall photos and attempt frames | Local only |
 | Injury intake parsing | F1.4 | LLM | Free-text injury description (health data) | **Local only** |
 | Workout explanation ("why this workout") | F6.6 | LLM | Chosen exercises and focuses; no identity | Local or API |
 | Evaluation second opinion | Evaluation harness | Vision-language model / LLM as judge | Keyframes with skeleton overlay from **consented test videos** | API (development only) |

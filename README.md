@@ -63,8 +63,11 @@ Settings are read from `.env`; nothing is hard-coded. `.env.example` lists what 
 ### Running the app
 
 ```bash
+uv run python -m scripts.download_models   # once: model files into data/weights/ (~100 MB)
 uv run python -m app
 ```
+
+The download is optional: without it, hold detection uses colour only. With it, the app also uses a depth model to find holds whose colour is close to the wall's ([ADR 011](sys_eng/decisions/011-monocular-depth-for-holds-and-wall-distance.md)). `--check` reports what's missing.
 
 Then open `http://127.0.0.1:8006` (or whatever `HOST` and `PORT` are set to in `.env`). Press Ctrl+C to stop. The database and logs are created in `data/` and `logs/` on first start. `http://127.0.0.1:8006/health` shows whether the app and database are up.
 
