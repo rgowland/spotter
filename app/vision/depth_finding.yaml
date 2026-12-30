@@ -1,0 +1,14 @@
+# Depth relief and raised-blob settings for hold finding (ADR 011).
+# Chosen in the depth spike (notebooks/README.md) on four labelled photos, all in the
+# development set: tune against more labels with evaluation/hold_detection.py.
+input_px: 518            # model input, shorter side (the model was trained at 518)
+relief_px: 256           # the wall is smoothed at this size, longer side
+background_fraction: 0.06  # smoothing window, as a fraction of the longer side
+min_spread_fraction: 0.0003  # floor on relief's unit, as a fraction of the depth range
+                             # (real photos measured 0.0006-0.002)
+threshold: 3.0           # raised: relief above this many robust standard deviations
+min_area_fraction: 0.0002  # blob area, as a fraction of the photo (as colour detection)
+max_area_fraction: 0.03
+max_elongation: 4.0      # longer side / shorter side of the box; edges are long and thin
+min_fill: 0.35           # blob area / box area; diagonal edges fill little of their box
+merge_distance: 0.02     # a depth blob this close to a colour candidate is the same hold

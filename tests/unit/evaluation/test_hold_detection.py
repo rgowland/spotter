@@ -10,6 +10,7 @@ from app.vision.holds import PhotoHoldDetector
 from evaluation import hold_detection
 from evaluation.hold_detection import evaluate_all, main, report
 from evaluation.schema import load_wall_label
+from tests.depth_helpers import BumpDepth
 from tests.images import HOME_HOLDS, HOME_SECTION, RED_HOLDS, home_wall_photo, wall_photo
 
 
@@ -53,12 +54,35 @@ def test_report_has_a_total_row(dirs: tuple[Path, Path]) -> None:
     assert "| **Total** | 6 | 5 | 5 | 1 | 0 | 1 |" in text and "Recall 83%" in text
 
 
+@pytest.fixture(autouse=True)
+def depth_calls(monkeypatch: pytest.MonkeyPatch) -> list[BumpDepth]:
+    """Replace the downloaded depth model with a fake, so tests don't depend on the machine."""
+    made: list[BumpDepth] = []
+
+    def fake(settings: object) -> BumpDepth:
+        made.append(BumpDepth(RED_HOLDS))
+        return made[-1]
+
+    monkeypatch.setattr(hold_detection, "default_depth_estimator", fake)
+    return made
+
+
 def test_main_prints_the_report(
-    dirs: tuple[Path, Path], capsys: pytest.CaptureFixture[str]
+    dirs: tuple[Path, Path], capsys: pytest.CaptureFixture[str], depth_calls: list[BumpDepth]
 ) -> None:
     labels, data = dirs
     assert main(["--labels", str(labels), "--data", str(data)]) == 0
-    assert "| synthetic |" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "| synthetic |" in out and "Depth: on" in out
+    assert depth_calls and depth_calls[0].calls == 1
+
+
+def test_main_can_leave_depth_out(
+    dirs: tuple[Path, Path], capsys: pytest.CaptureFixture[str], depth_calls: list[BumpDepth]
+) -> None:
+    labels, data = dirs
+    assert main(["--labels", str(labels), "--data", str(data), "--no-depth"]) == 0
+    assert "Depth: off" in capsys.readouterr().out and depth_calls == []
 
 
 def test_main_without_labels_fails(tmp_path: Path) -> None:

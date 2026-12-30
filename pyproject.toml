@@ -10,6 +10,7 @@ dependencies = [
     "jinja2>=3.1.6",
     "mediapipe>=1.2.3",
     "numpy>=2.5.5",
+    "onnxruntime>=1.32.0",
     "pillow>=13.0.0",
     "pwdlib[argon2]>=0.4.2",
     "pydantic>=2.14.4",
@@ -51,7 +52,9 @@ strict = true
 plugins = ["pydantic.mypy"]
 
 [[tool.mypy.overrides]]
-module = ["cv2", "cv2.*", "mediapipe", "mediapipe.*", "av", "av.*", "scipy", "scipy.*"]
+module = [
+    "cv2", "cv2.*", "mediapipe", "mediapipe.*", "av", "av.*", "scipy", "scipy.*", "onnxruntime",
+]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]

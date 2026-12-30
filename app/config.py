@@ -58,6 +58,11 @@ class Settings(BaseSettings):
         """Directory where users' media files are stored."""
         return self.data_dir / "media"
 
+    @property
+    def weights_dir(self) -> Path:
+        """Directory for model files fetched by scripts/download_models.py (never committed)."""
+        return self.data_dir / "weights"
+
     def resolved_database_url(self) -> str:
         """Return the database URL, defaulting to a SQLite file in the data directory.
 
