@@ -45,7 +45,7 @@ spotter-eval-data/
 
 | Labels | Development set (tune against these) | Held-back test set |
 |---|---|---|
-| Wall photos: one file per photo and hold colour | `evaluation/labels/walls/<photo name>-<colour>.json` | `evaluation/labels/walls/test/` |
+| Wall photos: one file per photo and hold colour | `evaluation/labels/walls/<session>-<photo name>-<colour>.json` | `evaluation/labels/walls/test/` |
 | Videos: one file per video | `evaluation/labels/<session>-<video name>.json` | `evaluation/labels/test/` |
 
 A label's `photo_file` or `video_file` is the file's path inside the evaluation data folder, e.g. `sessions/2026-12-29-gym-a/wall-1.jpg`.
@@ -103,6 +103,26 @@ See [`_example.json`](labels/_example.json). In short: holds in normalised wall-
 ```bash
 uv run python -c "from pathlib import Path; from evaluation.schema import load_label; print(load_label(Path('evaluation/labels/_example.json')).video_file)"
 ```
+
+## Labelling wall photos with the app
+
+You can tag a wall photo's holds in the app's hold editor and export them as a label, instead of writing the JSON by hand:
+
+1. Run the app and upload the photo from the evaluation data folder as a wall (same photo, upright: `strip_metadata` has already turned it). Mark its sections if the label should have them.
+2. Create a problem. Give it the colour the label is for, or leave its colour empty for a find-every-hold label (`"colour": "any"`), which must then list **every** hold on the photo. A colour label lists every hold of that colour in the photo, not only one problem's. If the problem has no colour but its holds are all one colour, export it with `--colour <colour>`.
+3. **Tag every hold by hand.** Don't run "Find all holds" or colour detection and correct the result: a label made from the detector's own output favours the detector. The export says how many holds came from detection.
+4. Export it:
+
+   ```bash
+   uv run python -m scripts.export_wall_labels --list
+   uv run python -m scripts.export_wall_labels --problem 7 --photo-file sessions/2026-12-29-gallery/wall-02.jpg
+   ```
+
+   This writes `evaluation/labels/walls/2026-12-29-gallery-wall-02-any.json`; add `--split test` for the held-back test set. It refuses to overwrite a label (use `--force`) and checks the photo has the same shape as the one in the app.
+
+The problem is exported, not the wall: holds you take out of a problem stay on the wall but aren't exported. A problem's start and top holds keep those roles; the rest are `intermediate`. When you've finished, delete the wall from the app, so the copy of the photo in `data/` goes too.
+
+Contacts and moves in videos can't be tagged in the app yet (a labelling screen is planned for stage 4); write those in the video label by hand.
 
 ## Hold detection (stages 2–3)
 

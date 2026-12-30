@@ -16,7 +16,7 @@ Usage:
 import argparse
 import math
 import sys
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PIL import Image
@@ -37,7 +37,7 @@ MATCH_DISTANCE = 0.03  # fraction of the photo, after which a candidate isn't th
 class PhotoResult:
     """Detection results for one labelled photo."""
 
-    name: str
+    name: str  # the label file's name, since one photo can have a label per colour
     expected: int
     found: int
     matched: int
@@ -105,7 +105,8 @@ def evaluate_all(detector: HoldDetector, labels_dir: Path, data_dir: Path) -> li
         if path.name.startswith("_"):
             continue
         label = load_wall_label(path)
-        results.append(evaluate_photo(detector, data_dir / label.photo_file, label))
+        result = evaluate_photo(detector, data_dir / label.photo_file, label)
+        results.append(replace(result, name=path.stem))
     return results
 
 
@@ -119,7 +120,7 @@ def report(results: list[PhotoResult]) -> str:
         The table.
     """
     lines = [
-        "| Photo | Labelled | Found | Matched | Missed | False positives | Corrections |",
+        "| Label | Labelled | Found | Matched | Missed | False positives | Corrections |",
         "|---|---|---|---|---|---|---|",
     ]
     for r in results:

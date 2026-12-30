@@ -1,0 +1,117 @@
+{
+  "photo_file": "sessions/2026-12-29-gallery/wall-01.jpg",
+  "wall_type": "gym",
+  "colour": "white",
+  "sections": [],
+  "holds": [
+    {
+      "id": "h1",
+      "x": 0.4675,
+      "y": 0.2516,
+      "role": "intermediate"
+    },
+    {
+      "id": "h2",
+      "x": 0.4369,
+      "y": 0.302,
+      "role": "intermediate"
+    },
+    {
+      "id": "h3",
+      "x": 0.495,
+      "y": 0.3364,
+      "role": "intermediate"
+    },
+    {
+      "id": "h4",
+      "x": 0.3957,
+      "y": 0.3627,
+      "role": "intermediate"
+    },
+    {
+      "id": "h5",
+      "x": 0.4995,
+      "y": 0.4097,
+      "role": "intermediate"
+    },
+    {
+      "id": "h6",
+      "x": 0.417,
+      "y": 0.428,
+      "role": "intermediate"
+    },
+    {
+      "id": "h7",
+      "x": 0.4736,
+      "y": 0.4636,
+      "role": "intermediate"
+    },
+    {
+      "id": "h8",
+      "x": 0.4201,
+      "y": 0.4989,
+      "role": "intermediate"
+    },
+    {
+      "id": "h9",
+      "x": 0.4766,
+      "y": 0.5367,
+      "role": "intermediate"
+    },
+    {
+      "id": "h10",
+      "x": 0.3972,
+      "y": 0.5917,
+      "role": "intermediate"
+    },
+    {
+      "id": "h11",
+      "x": 0.4766,
+      "y": 0.6512,
+      "role": "intermediate"
+    },
+    {
+      "id": "h12",
+      "x": 0.4262,
+      "y": 0.6982,
+      "role": "intermediate"
+    },
+    {
+      "id": "h13",
+      "x": 0.5209,
+      "y": 0.7143,
+      "role": "intermediate"
+    },
+    {
+      "id": "h14",
+      "x": 0.5209,
+      "y": 0.7143,
+      "role": "intermediate"
+    },
+    {
+      "id": "h15",
+      "x": 0.3941,
+      "y": 0.7635,
+      "role": "intermediate"
+    },
+    {
+      "id": "h16",
+      "x": 0.4766,
+      "y": 0.7819,
+      "role": "intermediate"
+    },
+    {
+      "id": "h17",
+      "x": 0.4812,
+      "y": 0.783,
+      "role": "intermediate"
+    },
+    {
+      "id": "h18",
+      "x": 0.3682,
+      "y": 0.8311,
+      "role": "intermediate"
+    }
+  ],
+  "notes": "Exported from app problem 4 (\"White\") on 2026-12-30: 18 of 18 holds tagged by hand, 0 kept from detection."
+}

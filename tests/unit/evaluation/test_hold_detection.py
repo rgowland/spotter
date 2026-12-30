@@ -42,6 +42,12 @@ def test_results_count_matches_misses_and_corrections(dirs: tuple[Path, Path]) -
     assert result.corrections == 1 and result.recall == pytest.approx(5 / 6)
 
 
+def test_rows_are_named_by_label_file(dirs: tuple[Path, Path]) -> None:
+    # One photo can have a label per colour, so rows show the label, not the photo
+    text = report(evaluate_all(PhotoHoldDetector(), *dirs))
+    assert "| synthetic | 6 |" in text and "synthetic.jpg" not in text
+
+
 def test_report_has_a_total_row(dirs: tuple[Path, Path]) -> None:
     text = report(evaluate_all(PhotoHoldDetector(), *dirs))
     assert "| **Total** | 6 | 5 | 5 | 1 | 0 | 1 |" in text and "Recall 83%" in text
@@ -52,7 +58,7 @@ def test_main_prints_the_report(
 ) -> None:
     labels, data = dirs
     assert main(["--labels", str(labels), "--data", str(data)]) == 0
-    assert "synthetic.jpg" in capsys.readouterr().out
+    assert "| synthetic |" in capsys.readouterr().out
 
 
 def test_main_without_labels_fails(tmp_path: Path) -> None:
